@@ -10,7 +10,7 @@ def tupleP (ps : List Pat) := ps.foldr Pat.cons Pat.nil
 
 namespace Failover
 
--- Source SHA-256 189ca90fcffc5e60356d9ca449b5309e1557eb751367435b99b0c1408379a6ee
+-- Source SHA-256 0e665d108bfd80b13238c2671e01fbf863fc905e3fda63f421823f1f78bcfd0c
 -- THEN
 def defn0 : Tm :=
   (lam (tupleP [.high, .high]) (lam .low (app (var 2) (app (var 1) (var 0)))))
@@ -42,7 +42,7 @@ end Failover
 
 namespace Overlay
 
--- Source SHA-256 543c4fb9955a480e7f21eed5ee3b56a4277717ee8382261ed9dd956908eeb91b
+-- Source SHA-256 44c462834a09efdd891250a7481d1664c78cdeb428070d22381643a8673d35af
 -- BASE_SVC
 def defn0 : Tm :=
   (obj (arrayT [(con .atom), (obj (arrayT [(con .atom), (con .atom), (con .atom)])), (obj
@@ -78,9 +78,57 @@ theorem expression : Language.Terminates result := Language.checked_normalisatio
 
 end Overlay
 
+namespace Subtotals
+
+-- Source SHA-256 76fabfc9ed240af60ea977070b8dcfcf9ee49554d119c488f365f877bc7e58df
+-- SUM
+def defn0 : Tm :=
+  (app (con .fold) (lam (tupleP [.low, .low]) (app (con .prim) (pair (var 0) (var 1)))))
+-- BASKETS
+def defn1 : Tm :=
+  (arrayT [(arrayT [(con .atom), (con .atom)]), (arrayT []), (arrayT [(con .atom), (con .atom),
+  (con .atom)])])
+-- SUBTOTALS
+def defn2 : Tm :=
+  (app (app (con .map) (lam .low (app defn0 (arrayT [(con .atom), (var 0)])))) defn1)
+def result : Tm :=
+  (obj (arrayT [defn2, (app defn0 (arrayT [(con .atom), defn2]))]))
+def whole : Tm :=
+  (arrayT [defn0, defn1, defn2, result])
+
+theorem all_terms : SN whole := checked_SN (by decide)
+theorem expression : Language.Terminates result := Language.checked_normalisation (by decide)
+#print axioms all_terms
+#print axioms expression
+
+end Subtotals
+
+namespace Paid
+
+-- Source SHA-256 b455627f03dc06927c42577e62b4376f2674bc6e21845afdf92eb79158b30f31
+-- ORDERS
+def defn0 : Tm :=
+  (arrayT [(obj (arrayT [(con .atom), (con .atom)])), (obj (arrayT [(con .atom), (con .atom)])),
+  (obj (arrayT [(con .atom), (con .atom)]))])
+-- KEEP
+def defn1 : Tm :=
+  (lam .high (app (lam .low (app (var 0) (con .atom))) (obj (arrayT [(app (app (con .filter)
+  (var 0)) defn0)]))))
+def result : Tm :=
+  (app defn1 (lam .low (app (var 0) (con .atom))))
+def whole : Tm :=
+  (arrayT [defn0, defn1, result])
+
+theorem all_terms : SN whole := checked_SN (by decide)
+theorem expression : Language.Terminates result := Language.checked_normalisation (by decide)
+#print axioms all_terms
+#print axioms expression
+
+end Paid
+
 namespace Compass
 
--- Source SHA-256 69b3a487b0bcc9623b4bb682ae27d403c0fb9e95644f5ffbd48e25664c515e44
+-- Source SHA-256 ee9e3ff2d4453ca276e2a74b4e75714fae34442c83b50bb5dc05941fa1292fe7
 -- TWICE
 def defn0 : Tm :=
   (lam .high (lam .high (app (var 1) (app (var 1) (var 0)))))
@@ -108,7 +156,7 @@ end Compass
 
 namespace FourTurns
 
--- Source SHA-256 2fd440427aad1a75cecc2a881c1694558ff0a3d4ba64cfc1b9807c9ebe7dbf26
+-- Source SHA-256 458f9269dcf4c8962f6eba8d22e4db4bab5a55d5e55f04c989f9319eb6e26b5b
 -- TWICE
 def defn0 : Tm :=
   (lam .high (lam .high (app (var 1) (app (var 1) (var 0)))))
@@ -161,5 +209,21 @@ theorem expression : Language.Terminates result := Language.checked_normalisatio
 #print axioms expression
 
 end Shadowing
+
+namespace LetBindings
+
+-- Source SHA-256 f663b3b5a6367dc63052a0392a2897a865b0817829691496bdb46b02f98bc883
+def result : Tm :=
+  (app (lam .low (app (lam .low (app (lam (tupleP [.low, .low]) (arrayT [(var 0), (var 1)]))
+  (arrayT [(var 0), (var 1)]))) (con .atom))) (con .atom))
+def whole : Tm :=
+  (arrayT [result])
+
+theorem all_terms : SN whole := checked_SN (by decide)
+theorem expression : Language.Terminates result := Language.checked_normalisation (by decide)
+#print axioms all_terms
+#print axioms expression
+
+end LetBindings
 
 end Certificates

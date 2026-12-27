@@ -27,6 +27,7 @@ Checking MergeDepth
 Checking Link
 'Native.link_eq_fast' depends on axioms: [propext, Quot.sound]
 Checking Engine
+'Native.evaluate_eq_fast' depends on axioms: [propext, Quot.sound]
 'Native.evaluate' depends on axioms: [propext, Quot.sound]
 'Native.run_sound' depends on axioms: [propext, Quot.sound]
 Checking Laws
@@ -34,15 +35,61 @@ Checking Laws
 'Native.sub_exact' depends on axioms: [propext, Quot.sound]
 'Native.mul_exact' depends on axioms: [propext, Quot.sound]
 'Native.last_key_wins' depends on axioms: [propext]
+Checking Lexer
 Checking Parser
+Checking Flatten
+Checking FlattenSafety
+'Native.Flatten.Post.reusable' depends on axioms: [propext, Quot.sound]
+'Native.Flatten.checked_calls' depends on axioms: [propext, Quot.sound]
+'Native.Flatten.checked_result' depends on axioms: [propext, Quot.sound]
+Checking FlattenRun
+'Native.Flatten.finish' depends on axioms: [propext]
+'Native.Flatten.finish_flat' depends on axioms: [propext]
+'Native.Flatten.finish_complete' depends on axioms: [propext]
+'Native.Flatten.finish_error_iff' depends on axioms: [propext]
+'Native.Flatten.run_sound' depends on axioms: [propext, Quot.sound]
 Checking Purity
 Checking Main
 'Native.evalText_sound' depends on axioms: [propext, Quot.sound]
-...........................................
+Checking TabGrammar
+'Native.Layout.parse_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.unambiguous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.unique_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking TabRows
+'Native.TabRows.physical_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.TabRows.tokens_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Layout
+'Native.Layout.read_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.source_unambiguous' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking LayoutProof
+'Native.Layout.checkSource_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.strong_normalisation' depends on axioms: [propext, Quot.sound]
+'Native.Layout.checked_source_normalises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+Checking Paste
+Checking Format
+'Native.Format.formatNfj_preserves_parse' depends on axioms: [propext, Quot.sound]
+Checking CLI
+'Native.Layout.evalTabs_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.translation_preserves_parse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.Core.roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.Core.program_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.successful_export' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.read_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.tab_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.every_stratified_program' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.representable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.successful_program' depends on axioms: [propext, Classical.choice, Quot.sound]
+s............................................................................................................................................
 ----------------------------------------------------------------------
-Ran 43 tests in 1.020s
+Ran 141 tests in 8.874s
 
-OK
-219/219 matched, 120 values, 25 successful checks, 74 matched rejections
+OK (skipped=1)
+639/639 matched, 326 values, 47 successful checks, 266 matched rejections
 Matched 26287 float literals
 Matched Map over 200000 integers
+Matched Filter over 200000 integers
+Matched Fold over 100000 integers
+Matched a local update over 100000 integers
+Matched Flatten over 100000 rows yielding 200000 entries
+Matched Keys, Join and lookup over 100000 distinct names

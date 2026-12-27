@@ -23,6 +23,13 @@ def arrayLoop (source : E) (e : E) (acc : List E)
 def asArray (e : E) : Option {xs : List E // e = arr xs} :=
   arrayLoop e e [] (fun _ h => h)
 
+def foldArgs (e : E) : Option {p : E × List E // e = arr [p.1,arr p.2]} :=
+  match e with
+  | .cell none a (.cell none ys .nil) => do
+    let ⟨xs,h⟩ ← asArray ys
+    return ⟨(a,xs),by simp [arr,h]⟩
+  | _ => none
+
 def asFields (e : E) : Option {xs : Fields // e = fields xs} :=
   match e with
   | .nil => some ⟨[], rfl⟩
@@ -30,6 +37,39 @@ def asFields (e : E) : Option {xs : Fields // e = fields xs} :=
     let ⟨xs,h⟩ ← asFields b
     return ⟨(k,a)::xs, congrArg (E.cell (some k) a) h⟩
   | _ => none
+
+/-- Read a long object in constant stack space, in the same order as asFields. -/
+def fieldsLoop (source e : E) (acc : Fields)
+    (inv : ∀ xs, e = fields xs → source = fields (acc.reverse ++ xs)) :
+    Option {xs : Fields // source = fields xs} :=
+  match e with
+  | .nil => some ⟨acc.reverse, by simpa using inv [] rfl⟩
+  | .cell (some k) a b => fieldsLoop source b ((k,a)::acc) (by
+      intro xs h
+      simpa using inv ((k,a)::xs) (congrArg (E.cell (some k) a) h))
+  | _ => none
+
+private theorem fieldsLoop_eq (source e acc inv) :
+    fieldsLoop source e acc inv =
+      (asFields e).map (fun p => ⟨acc.reverse ++ p.val, inv _ p.property⟩) := by
+  induction e generalizing acc <;> try rfl
+  case nil => simp [fieldsLoop,asFields]
+  case cell k a b _ ih =>
+    cases k with
+    | none => rfl
+    | some k =>
+      rw [fieldsLoop,ih,asFields]
+      cases h : asFields b with
+      | none => rfl
+      | some p => rcases p with ⟨xs,hx⟩; simp [List.reverse_cons]
+
+def asFieldsFast (e : E) := fieldsLoop e e [] (fun _ h => h)
+
+@[csimp] theorem asFields_eq_fast : asFields = asFieldsFast := by
+  funext e
+  unfold asFieldsFast
+  rw [fieldsLoop_eq]
+  cases asFields e <;> rfl
 
 def asTable (e : E) : Option {t : Fields × Fallback // e = table t.1 t.2} :=
   match e with
@@ -123,7 +163,31 @@ def combine (a b : E) : Reply (.fn "Merge") (arr [a,b]) := do
     subst a b
     exact .merge⟩
 
+def enumerateKeys (a : E) : Reply (.fn "Keys") a := do
+  let some ⟨(xs,f),hx⟩ := asTable a | throw "Keys expects an object"
+  return ⟨keyArray xs, by
+    change a = table xs f at hx
+    subst a
+    exact .keys⟩
+
+def joinText (a : E) : Reply (.fn "Join") a :=
+  match h : joinStrings a with
+  | none => .error "Join expects [separator, array of strings]"
+  | some s => .ok ⟨.lit "str" s,.join h⟩
+
 deriving instance DecidableEq for K
+
+/-- Dispatch operations whose results are always data without callbacks. -/
+def dataPrimitive (name : String) (arg : E) : Reply (.fn name) arg :=
+  match name with
+  | "Keys" => enumerateKeys arg
+  | "Join" => joinText arg
+  | name =>
+    if h : tags name = .prim then
+      match eq : scalarEval name arg with
+      | .ok (k,v) => .ok ⟨.lit k v,.scalar h eq⟩
+      | .error msg => .error msg
+    else .error ("invalid argument to " ++ name)
 
 def primitive (op : String) (a : E) (go : Next (.fn op) a) : Reply (.fn op) a :=
   match op,a with
@@ -133,12 +197,38 @@ def primitive (op : String) (a : E) (go : Next (.fn op) a) : Reply (.fn op) a :=
   | "Merge", .cell none x (.cell none y .nil) => combine x y
   | "Map", v =>
     if h : callable v then .ok ⟨_, .partialMap h⟩ else .error "Map expects a function or object"
-  | name,arg =>
-    if h : tags name = .prim then
-      match eq : scalarEval name arg with
-      | .ok (k,v) => .ok ⟨_,.scalar h eq⟩
-      | .error msg => .error msg
-    else .error ("invalid argument to " ++ name)
+  | "Fold", v =>
+    if h : callable v then .ok ⟨_, .partialFold h⟩ else .error "Fold expects a function or object"
+  | "Filter", v =>
+    if h : callable v then .ok ⟨_, .partialFilter h⟩ else .error "Filter expects a function or object"
+  | name,arg => dataPrimitive name arg
+
+/-- A lambda consumes one tuple at a time. Tail recursion avoids building
+    an application tree as deep as the input. -/
+def foldLoop {p b seed xs}
+    (go : Next (.ap (.fn "Fold") (.lam p b)) (arr [seed,arr xs]))
+    (a : E) (rest : List E) (h : Bridge.Prefix (.lam p b) seed xs a rest) :
+    Reply (.ap (.fn "Fold") (.lam p b)) (arr [seed,arr xs]) :=
+  match rest with
+  | [] => .ok ⟨a,.fold h.done⟩
+  | x::ys => do
+    let ⟨y,rx⟩ ← go x (.foldItem h)
+    match m : bindArgs p (arr [a,y]) with
+    | none => .error "pattern mismatch or impure argument to low binder"
+    | some bs =>
+      let ⟨v,rv⟩ ← go (replace (dict bs) b) (.foldBody h rx m)
+      foldLoop go v ys (h.more rx m rv)
+
+def runFold (g seed : E) (xs : List E)
+    (go : Next (.ap (.fn "Fold") g) (arr [seed,arr xs])) :
+    Reply (.ap (.fn "Fold") g) (arr [seed,arr xs]) :=
+  match g with
+  | .lam _ _ => do
+    let ⟨a,h⟩ ← go seed .foldSeed
+    foldLoop go a xs ⟨seed,rfl,h⟩
+  | g => do
+    let ⟨v,h⟩ ← go (foldExpr g seed xs) .fold
+    return ⟨v,.fold h⟩
 
 def dispatch (f a : E) (go : Next f a) : Reply f a :=
   match f with
@@ -157,6 +247,21 @@ def dispatch (f a : E) (go : Next f a) : Reply f a :=
       exact do
         let ⟨ys,h⟩ ← mapItems (E.ap g) xs (fun x hx => go (.ap g x) (.item hx))
         return ⟨arr ys,.map h⟩
+  | .ap (.fn "Fold") g =>
+    match Native.foldArgs a with
+    | none => .error "Fold expects [seed, array]"
+    | some ⟨(seed,xs),eq⟩ => by
+      subst a
+      exact runFold g seed xs go
+  | .ap (.fn "Filter") g =>
+    match asArray a with
+    | none => .error "Filter expects an array"
+    | some ⟨xs,eq⟩ => by
+      subst a
+      exact do
+        let ⟨bs,h⟩ ← mapItems (E.ap g) xs (fun x hx => go (.ap g x) (.test hx))
+        let some ⟨ys,s⟩ := select xs bs | throw "Filter predicate must return a boolean"
+        return ⟨arr ys,.filter h s⟩
   | objVal =>
     match asTable objVal with
     | none => .error "expected a function or object"
@@ -236,6 +341,62 @@ decreasing_by exact h
     original right-hand sides. Only the cache is needed at runtime. -/
 def save (σ : Defs) (x : String) (v : E) : Defs :=
   fun y => if x = y then v else σ y
+
+private def finishPrefix {source e : E} (ps : Prefix)
+    (inv : ∀ v, Run .eval e v → Run .eval source (rebuild ps v))
+    (r : Result e) : Result source := do
+  let ⟨v,h⟩ ← r
+  return ⟨rebuild ps v,inv _ h⟩
+
+/-- Keep evaluated fields in reverse order. Each field value starts a fresh
+    prefix, while the tail reuses this loop. The invariant is erased. -/
+private def evalLoop (e : E) (ok : CallsEnd e) (source : E) (ps : Prefix)
+    (inv : ∀ v, Run .eval e v → Run .eval source (rebuild ps v)) : Result source :=
+  match e with
+  | .cell (some k) a b => do
+    let ⟨x,r⟩ ← evalLoop a (ok.inv .car) a [] (fun _ h => h)
+    evalLoop b (ok.inv .cdr) source ((some k,x)::ps) (fun _ s => inv _ (.cell r s))
+  | t => finishPrefix ps inv (step t (fun c h => evalLoop c (ok.inv h) c [] (fun _ r => r)))
+termination_by (⟨e,ok⟩ : Frame)
+decreasing_by
+  · exact Calls.car
+  · exact Calls.cdr
+  · exact h
+
+private theorem evalLoop_eq (e : E) (ok : CallsEnd e) (source : E) (ps : Prefix)
+    (inv : ∀ v, Run .eval e v → Run .eval source (rebuild ps v)) :
+    evalLoop e ok source ps inv = finishPrefix ps inv (evaluate ⟨e,ok⟩) := by
+  induction ok generalizing source ps with
+  | intro e children ih =>
+    have ih0 (c : E) (h : Calls e c) : evalLoop c (children c h) c [] (fun _ r => r) =
+        evaluate ⟨c,children c h⟩ := by
+      rw [ih c h]
+      cases evaluate ⟨c,children c h⟩ <;> rfl
+    rw [evaluate,evalLoop.eq_def]
+    split
+    · rename_i k a b _
+      rw [ih0 a .car]
+      simp only [step,node]
+      cases evaluate ⟨a,children a .car⟩ with
+      | error => rfl
+      | ok x =>
+        obtain ⟨x,h⟩ := x
+        simp only [bind,Except.bind]
+        rw [ih b .cdr]
+        cases evaluate ⟨b,children b .cdr⟩ <;> rfl
+    · congr 2
+      funext c h
+      exact ih0 c h
+
+private def evaluateFast (frm : Frame) : Result frm.term :=
+  evalLoop frm.term frm.ok frm.term [] (fun _ h => h)
+
+@[csimp] theorem evaluate_eq_fast : evaluate = evaluateFast := by
+  funext frm
+  rw [evaluateFast,evalLoop_eq]
+  cases evaluate frm <;> rfl
+
+#print axioms evaluate_eq_fast
 
 inductive Exec : Defs → Bindings → E → E → Prop where
   | done : Run .eval (link σ t) v → Exec σ [] t v

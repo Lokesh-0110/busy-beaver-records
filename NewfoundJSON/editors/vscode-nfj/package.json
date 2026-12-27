@@ -1,0 +1,223 @@
+{
+  "name": "vscode-nfj",
+  "displayName": "NewfoundJSON",
+  "description": "Signed stratum highlighting, block decorations, formatting and CLI diagnostics for NewfoundJSON.",
+  "version": "0.5.0",
+  "publisher": "newfoundjson",
+  "license": "BSD-3-Clause",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters"
+  ],
+  "activationEvents": [
+    "onLanguage:nfj",
+    "onLanguage:nfjt"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "nfj",
+        "aliases": [
+          "NewfoundJSON",
+          "nfj"
+        ],
+        "extensions": [
+          ".nfj"
+        ],
+        "configuration": "./language-configuration.nfj.json"
+      },
+      {
+        "id": "nfjt",
+        "aliases": [
+          "NewfoundJSON (Tab Layout)",
+          "nfjt"
+        ],
+        "extensions": [
+          ".nfjt"
+        ],
+        "configuration": "./language-configuration.nfjt.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nfj",
+        "scopeName": "source.nfj",
+        "path": "./syntaxes/nfj.tmLanguage.json"
+      },
+      {
+        "language": "nfjt",
+        "scopeName": "source.nfjt",
+        "path": "./syntaxes/nfjt.tmLanguage.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "nfjStratum0",
+        "superType": "variable",
+        "description": "Stratified $high variable at stratum D0"
+      },
+      {
+        "id": "nfjStratum1",
+        "superType": "variable",
+        "description": "Stratified $high variable at stratum D1"
+      },
+      {
+        "id": "nfjStratum2",
+        "superType": "variable",
+        "description": "Stratified $high variable at stratum D2"
+      },
+      {
+        "id": "nfjStratum3",
+        "superType": "variable",
+        "description": "Stratified $high variable at stratum D3"
+      },
+      {
+        "id": "nfjStratum4",
+        "superType": "variable",
+        "description": "Stratified $high variable at stratum D4+"
+      },
+      {
+        "id": "nfjStratumNegative",
+        "superType": "variable",
+        "description": "Stratified $high variable at a negative depth"
+      },
+      {
+        "id": "nfjStratumMismatch",
+        "superType": "variable",
+        "description": "Stratified $high variable with stratum mismatch"
+      },
+      {
+        "id": "nfjLowVar",
+        "superType": "parameter",
+        "description": "Cantorian low (finitary JSON) variable"
+      },
+      {
+        "id": "nfjGlobal",
+        "superType": "type",
+        "description": "Level-polymorphic UPPER global definition"
+      },
+      {
+        "id": "nfjBuiltin",
+        "superType": "function",
+        "description": "Built-in level-polymorphic combinator"
+      }
+    ],
+    "semanticTokenModifiers": [
+      {
+        "id": "declaration",
+        "description": "Variable or global declaration"
+      },
+      {
+        "id": "readonly",
+        "description": "Immutable binding"
+      },
+      {
+        "id": "modification",
+        "description": "Block := state update target"
+      }
+    ],
+    "configurationDefaults": {
+      "[nfj]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4,
+        "editor.autoIndent": "advanced",
+        "editor.semanticHighlighting.enabled": true
+      },
+      "[nfjt]": {
+        "editor.insertSpaces": false,
+        "editor.tabSize": 4,
+        "editor.autoIndent": "advanced",
+        "editor.renderWhitespace": "boundary",
+        "files.trimTrailingWhitespace": false
+      },
+      "editor.semanticTokenColorCustomizations": {
+        "enabled": true,
+        "rules": {
+          "nfjStratum0": "#2f81f7",
+          "nfjStratum1": "#a371f7",
+          "nfjStratum2": "#3fb950",
+          "nfjStratum3": "#d29922",
+          "nfjStratum4": "#db61a2",
+          "nfjStratumNegative": "#56b6c2",
+          "nfjStratumMismatch": {
+            "foreground": "#f85149",
+            "underline": true,
+            "bold": true
+          },
+          "nfjLowVar": "#79c0ff",
+          "nfjGlobal": {
+            "foreground": "#ffa657",
+            "bold": true
+          },
+          "nfjBuiltin": {
+            "foreground": "#d2a8ff",
+            "bold": true
+          }
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "nfj.checkDocument",
+        "title": "NewfoundJSON: Check Current File (--check-only)"
+      },
+      {
+        "command": "nfj.formatDocument",
+        "title": "NewfoundJSON: Format Braced .nfj (--fmt)"
+      },
+      {
+        "command": "nfj.convertToTabs",
+        "title": "NewfoundJSON: Convert .nfj to Tab Layout (--to-tabs)"
+      },
+      {
+        "command": "nfj.convertToNfj",
+        "title": "NewfoundJSON: Expand Tab Layout to .nfj (--to-nfj)"
+      },
+      {
+        "command": "nfj.inferDepth",
+        "title": "NewfoundJSON: Infer Minimum Duplication Depth (nfj-depth --infer)"
+      },
+      {
+        "command": "nfj.pasteAlignedTabs",
+        "title": "NewfoundJSON: Paste & Re-Align to Current Tab Column"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "nfj.pasteAlignedTabs",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "editorTextFocus && editorLangId == nfjt"
+      }
+    ],
+    "configuration": {
+      "title": "NewfoundJSON",
+      "properties": {
+        "nfj.executablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the native `nfj` executable (auto-detected from workspace `./native/nfj` or `PATH` if empty)."
+        },
+        "nfj.depthExecutablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to `nfj-depth` (auto-detected from workspace or `PATH` if empty)."
+        },
+        "nfj.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run `--check-only` automatically whenever a `.nfj` or `.nfjt` file is saved."
+        },
+        "nfj.decorateParenBlocks": {
+          "type": "boolean",
+          "default": true,
+          "description": "Render subtle left-border scope rails on multi-line 0-shift `( ... )` blocks in `.nfj` editors."
+        }
+      }
+    }
+  }
+}

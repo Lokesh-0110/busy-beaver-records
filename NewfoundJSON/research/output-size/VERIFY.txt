@@ -1,0 +1,303 @@
+Checking NewfoundJSON
+'NewfoundJSON.strong_normalisation' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.checked_SN' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.checked_no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.Language.strong_normalisation' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.Language.checked_normalisation' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.Language.no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+Checking Named
+Checking Objects
+Checking Scalar
+Checking Correspondence
+'Bridge.named_beta' depends on axioms: [propext, Quot.sound]
+'Bridge.deep_merge_sound' depends on axioms: [propext]
+'Bridge.forward' depends on axioms: [propext, Quot.sound]
+'Bridge.correspondence' depends on axioms: [propext, Quot.sound]
+'Bridge.result_normalises' depends on axioms: [propext, Quot.sound]
+Checking Calls
+'Bridge.no_infinite_calls' depends on axioms: [propext, Quot.sound]
+Checking Checker
+'Bridge.typical_ambiguity' depends on axioms: [propext, Quot.sound]
+'Bridge.program_checked' depends on axioms: [propext, Quot.sound]
+'Bridge.checked_calls' depends on axioms: [propext, Quot.sound]
+'Bridge.checked_result' depends on axioms: [propext, Quot.sound]
+Checking MergeDepth
+'Bridge.merge_stable' depends on axioms: [propext, Quot.sound]
+Checking Link
+'Native.link_eq_fast' depends on axioms: [propext, Quot.sound]
+Checking Engine
+'Native.evaluate_eq_fast' depends on axioms: [propext, Quot.sound]
+'Native.evaluate' depends on axioms: [propext, Quot.sound]
+'Native.run_sound' depends on axioms: [propext, Quot.sound]
+Checking Laws
+'Native.add_exact' depends on axioms: [propext, Quot.sound]
+'Native.sub_exact' depends on axioms: [propext, Quot.sound]
+'Native.mul_exact' depends on axioms: [propext, Quot.sound]
+'Native.last_key_wins' depends on axioms: [propext]
+Checking Lexer
+Checking Parser
+Checking Flatten
+Checking FlattenSafety
+'Native.Flatten.Post.reusable' depends on axioms: [propext, Quot.sound]
+'Native.Flatten.checked_calls' depends on axioms: [propext, Quot.sound]
+'Native.Flatten.checked_result' depends on axioms: [propext, Quot.sound]
+Checking FlattenRun
+'Native.Flatten.finish' depends on axioms: [propext]
+'Native.Flatten.run_sound' depends on axioms: [propext, Quot.sound]
+Checking Purity
+Checking Main
+'Native.evalText_sound' depends on axioms: [propext, Quot.sound]
+Checking Decimal
+Checking FloatRange
+Checking Growth
+Checking Wire
+Checking Bounds
+Checking Scale
+Checking FormatSize
+Checking FloatSize
+Checking Arithmetic
+Checking Symbolic
+Checking Lookup
+Checking MergeCost
+Checking MergeShape
+Checking Footprint
+Checking KeyJoin
+Checking Primitives
+Checking FoldShape
+Checking FoldLogic
+Checking Routing
+Checking Analyse
+'Wire.FP.rendered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Arith.calc_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.project_ok' depends on axioms: [propext, Quot.sound]
+'Wire.fallback_ok' depends on axioms: [propext, Quot.sound]
+'Wire.Overlay.nested_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Overlay.deep_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.TextBounds.keys_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.TextBounds.join_fit' depends on axioms: [propext, Quot.sound]
+'Wire.infer_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking GateSize
+'Wire.validate_ok' depends on axioms: [propext, Quot.sound]
+'Wire.Plan.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Plan.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Meter
+Checking MeterTrace
+Checking CallBudget
+Checking Combinators
+Checking ExecutionCost
+'Wire.Cost.work_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.run_hit' depends on axioms: [propext, Quot.sound]
+Checking WorkPlan
+'Wire.Cost.Plan.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.Plan.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.Plan.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Replay
+Checking ReplayControl
+Checking NativeWork
+'Wire.Cost.native_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Fold
+'Wire.Fold.Plan.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Fold.Plan.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Fold.Plan.success' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Driver
+Checking NewfoundJSON
+'NewfoundJSON.strong_normalisation' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.checked_SN' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.checked_no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.Language.strong_normalisation' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.Language.checked_normalisation' depends on axioms: [propext, Quot.sound]
+'NewfoundJSON.Language.no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+Checking Named
+Checking Objects
+Checking Scalar
+Checking Correspondence
+'Bridge.named_beta' depends on axioms: [propext, Quot.sound]
+'Bridge.deep_merge_sound' depends on axioms: [propext]
+'Bridge.forward' depends on axioms: [propext, Quot.sound]
+'Bridge.correspondence' depends on axioms: [propext, Quot.sound]
+'Bridge.result_normalises' depends on axioms: [propext, Quot.sound]
+Checking Calls
+'Bridge.no_infinite_calls' depends on axioms: [propext, Quot.sound]
+Checking Checker
+'Bridge.typical_ambiguity' depends on axioms: [propext, Quot.sound]
+'Bridge.program_checked' depends on axioms: [propext, Quot.sound]
+'Bridge.checked_calls' depends on axioms: [propext, Quot.sound]
+'Bridge.checked_result' depends on axioms: [propext, Quot.sound]
+Checking MergeDepth
+'Bridge.merge_stable' depends on axioms: [propext, Quot.sound]
+Checking Link
+'Native.link_eq_fast' depends on axioms: [propext, Quot.sound]
+Checking Engine
+'Native.evaluate_eq_fast' depends on axioms: [propext, Quot.sound]
+'Native.evaluate' depends on axioms: [propext, Quot.sound]
+'Native.run_sound' depends on axioms: [propext, Quot.sound]
+Checking Laws
+'Native.add_exact' depends on axioms: [propext, Quot.sound]
+'Native.sub_exact' depends on axioms: [propext, Quot.sound]
+'Native.mul_exact' depends on axioms: [propext, Quot.sound]
+'Native.last_key_wins' depends on axioms: [propext]
+Checking Lexer
+Checking Parser
+Checking Flatten
+Checking FlattenSafety
+'Native.Flatten.Post.reusable' depends on axioms: [propext, Quot.sound]
+'Native.Flatten.checked_calls' depends on axioms: [propext, Quot.sound]
+'Native.Flatten.checked_result' depends on axioms: [propext, Quot.sound]
+Checking FlattenRun
+'Native.Flatten.finish' depends on axioms: [propext]
+'Native.Flatten.finish_flat' depends on axioms: [propext]
+'Native.Flatten.finish_complete' depends on axioms: [propext]
+'Native.Flatten.finish_error_iff' depends on axioms: [propext]
+'Native.Flatten.run_sound' depends on axioms: [propext, Quot.sound]
+Checking Purity
+Checking Main
+'Native.evalText_sound' depends on axioms: [propext, Quot.sound]
+Checking TabGrammar
+'Native.Layout.parse_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.unambiguous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.unique_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking TabRows
+'Native.TabRows.physical_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.TabRows.tokens_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Layout
+'Native.Layout.read_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.source_unambiguous' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking LayoutProof
+'Native.Layout.checkSource_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.strong_normalisation' depends on axioms: [propext, Quot.sound]
+'Native.Layout.checked_source_normalises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.no_infinite_reduction' depends on axioms: [propext, Quot.sound]
+Checking Paste
+Checking Format
+'Native.Format.formatNfj_preserves_parse' depends on axioms: [propext, Quot.sound]
+Checking CLI
+'Native.Layout.evalTabs_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.translation_preserves_parse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.Core.roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.Core.program_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.successful_export' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.read_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.tab_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.every_stratified_program' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.representable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Native.Layout.successful_program' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.FP.rendered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Arith.calc_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.project_ok' depends on axioms: [propext, Quot.sound]
+'Wire.fallback_ok' depends on axioms: [propext, Quot.sound]
+'Wire.Overlay.nested_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Overlay.deep_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.TextBounds.keys_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.TextBounds.join_fit' depends on axioms: [propext, Quot.sound]
+'Wire.infer_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.validate_ok' depends on axioms: [propext, Quot.sound]
+'Wire.Plan.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Plan.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.work_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.run_hit' depends on axioms: [propext, Quot.sound]
+'Wire.Cost.Plan.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.Plan.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.Plan.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Cost.native_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Fold.Plan.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Fold.Plan.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.Fold.Plan.success' depends on axioms: [propext, Classical.choice, Quot.sound]
+test_cli (test_size.SizeTests.test_cli) ... ok
+test_empty_and_escapes (test_size.SizeTests.test_empty_and_escapes) ... ok
+test_fail_closed_schema (test_size.SizeTests.test_fail_closed_schema) ... ok
+test_higher_order (test_size.SizeTests.test_higher_order) ... ok
+test_lazy_branch_and_language_error (test_size.SizeTests.test_lazy_branch_and_language_error) ... ok
+test_native_input_guard (test_size.SizeTests.test_native_input_guard) ... ok
+test_orders_threshold (test_size.SizeTests.test_orders_threshold) ... ok
+test_pessimistic_branch (test_size.SizeTests.test_pessimistic_branch) ... ok
+test_random_arrays (test_size.SizeTests.test_random_arrays) ... ok
+test_refusals (test_size.SizeTests.test_refusals) ... ok
+test_shadow_and_last_key (test_size.SizeTests.test_shadow_and_last_key) ... ok
+test_string_and_key_width (test_size.SizeTests.test_string_and_key_width) ... ok
+test_fixtures (test_extensions.ExtensionTests.test_fixtures) ... ok
+test_float_rendering (test_extensions.ExtensionTests.test_float_rendering) ... ok
+test_integer_tag_checked_by_lean (test_extensions.ExtensionTests.test_integer_tag_checked_by_lean) ... ok
+test_join_contract (test_extensions.ExtensionTests.test_join_contract) ... ok
+test_keys_and_fallback (test_extensions.ExtensionTests.test_keys_and_fallback) ... ok
+test_keys_and_join_errors (test_extensions.ExtensionTests.test_keys_and_join_errors) ... ok
+test_keys_contract (test_extensions.ExtensionTests.test_keys_contract) ... ok
+test_many_nested_overlays (test_extensions.ExtensionTests.test_many_nested_overlays) ... ok
+test_merge_order_and_projection (test_extensions.ExtensionTests.test_merge_order_and_projection) ... ok
+test_opaque_merge (test_extensions.ExtensionTests.test_opaque_merge) ... ok
+test_repeated_and_escaped_separators (test_extensions.ExtensionTests.test_repeated_and_escaped_separators) ... ok
+test_signed_and_carry (test_extensions.ExtensionTests.test_signed_and_carry) ... ok
+test_branch_costs_and_errors (test_work.WorkTests.test_branch_costs_and_errors) ... ok
+test_cli_and_independent_quotas (test_work.WorkTests.test_cli_and_independent_quotas) ... ok
+test_constants_and_dispatch (test_work.WorkTests.test_constants_and_dispatch) ... ok
+test_fallback_and_missing (test_work.WorkTests.test_fallback_and_missing) ... ok
+test_output_only_does_not_certify_guard (test_work.WorkTests.test_output_only_does_not_certify_guard) ... ok
+test_randomized_traces (test_work.WorkTests.test_randomized_traces) ... ok
+test_repeated_higher_order_application (test_work.WorkTests.test_repeated_higher_order_application) ... ok
+test_stock_comparison (test_work.WorkTests.test_stock_comparison) ... ok
+test_symbolic_map (test_work.WorkTests.test_symbolic_map) ... ok
+test_loop_local_and_budget (test_api.BlockPlanTests.test_loop_local_and_budget) ... ok
+test_nested_blocks_and_patterns (test_api.BlockPlanTests.test_nested_blocks_and_patterns) ... ok
+test_two_locals_and_exact_admission (test_api.BlockPlanTests.test_two_locals_and_exact_admission) ... ok
+test_curried_fold_and_budgets (test_api.BuiltinFoldTests.test_curried_fold_and_budgets) ... ok
+test_growing_results_and_refusal (test_api.BuiltinFoldTests.test_growing_results_and_refusal) ... ok
+test_inside_map_and_fold (test_api.BuiltinFoldTests.test_inside_map_and_fold) ... ok
+test_invoice_summary (test_api.BuiltinFoldTests.test_invoice_summary) ... ok
+test_native_agreement_and_errors (test_api.BuiltinFoldTests.test_native_agreement_and_errors) ... ok
+test_substitution_and_dynamic_inputs (test_api.BuiltinFoldTests.test_substitution_and_dynamic_inputs) ... ok
+test_all_kept_and_all_dropped (test_api.FilterPlanTests.test_all_kept_and_all_dropped) ... ok
+test_filter_callback_and_composition (test_api.FilterPlanTests.test_filter_callback_and_composition) ... ok
+test_filter_errors_are_charged (test_api.FilterPlanTests.test_filter_errors_are_charged) ... ok
+test_add_empty_and_prefixes (test_api.FoldTests.test_add_empty_and_prefixes) ... ok
+test_amplification (test_api.FoldTests.test_amplification) ... ok
+test_error_then_recovery (test_api.FoldTests.test_error_then_recovery) ... ok
+test_invoice (test_api.FoldTests.test_invoice) ... ok
+test_left_order_and_seed (test_api.FoldTests.test_left_order_and_seed) ... ok
+test_refuse_invalid_forms_and_limits (test_api.FoldTests.test_refuse_invalid_forms_and_limits) ... ok
+test_all_examples (test_api.PythonApiTests.test_all_examples) ... ok
+test_final_branch_bounds_whole_arrays (test_api.PythonApiTests.test_final_branch_bounds_whole_arrays) ... ok
+test_flatten_is_outside_schema_plans (test_api.PythonApiTests.test_flatten_is_outside_schema_plans) ... ok
+test_formulas_and_quotas (test_api.PythonApiTests.test_formulas_and_quotas) ... ok
+test_key_lists_in_map_and_join (test_api.PythonApiTests.test_key_lists_in_map_and_join) ... ok
+test_native (test_api.PythonApiTests.test_native) ... ok
+test_session_validation_and_snapshot (test_api.PythonApiTests.test_session_validation_and_snapshot) ... ok
+test_short_circuit_logic_and_tuple_unpacking (test_api.PythonApiTests.test_short_circuit_logic_and_tuple_unpacking) ... ok
+test_size_only_and_refusals (test_api.PythonApiTests.test_size_only_and_refusals) ... ok
+test_unicode_and_concurrent_use (test_api.PythonApiTests.test_unicode_and_concurrent_use) ... ok
+
+----------------------------------------------------------------------
+Ran 61 tests in 12.203s
+
+OK
+Case                  Sample      Bound    Witness      Quota   Decision
+01-orders                166    309,500    309,500    262,144   over
+02-payments               86        172        172        256   fits
+03-alerts                107        877        877      1,024   fits
+04-stock                  94     13,440     13,440     16,384   fits
+05-shipments             146     28,420     28,420     32,768   fits
+06-consent                39      4,105      4,105      4,096   over
+07-sensors                61      5,225      5,225      8,192   fits
+08-tickets               138      1,921      1,921      2,048   fits
+09-accounts              174      1,270      1,270      3,072   fits
+10-returns               103      9,425      9,425      8,192   over
+10 matching outputs and tight bounds.
+20 byte-for-byte comparisons with the ordinary native CLI passed.
+Transformation               Sample      Stress       Bound
+01-orders                       200   1,231,234   3,285,783
+02-payments                     163       2,431       6,289
+03-alerts                        92          92          92
+04-stock                        305     271,587     271,587
+05-shipments                    424      51,232      51,232
+06-consent                       55      12,048      32,060
+07-sensors                      283      17,113      17,113
+08-tickets                       94          94          94
+09-accounts                     126         126         126
+10-returns                      310       4,747       5,122
+11-line-totals                  360      18,610      18,710
+12-region-routing               129         330         330
+13-service-overlay            1,765       2,305       2,305
+14-tenant-gateway               545         550         550
+14 certified transformations. All exact quotas passed and one-unit reductions refused.
+30 byte-for-byte comparisons with the original CLI passed, including cached stock.
+Documentation matches the live reports.

@@ -1,4 +1,4 @@
-"""Differential tests against the unmodified Python prototype."""
+"""Run the Python suite and compare its non-sandbox cases with the native CLI."""
 import json
 from pathlib import Path
 import random
@@ -24,7 +24,7 @@ def compare():
     original = py.run
     cases = {}
     def collect(src, *args, **kw):
-        if not args and not kw.get("budget") and not kw.get("sandbox"):
+        if not args and not kw.get("budget") and not kw.get("sandbox") and not kw.get("tabs"):
             cases[src,kw.get('check_only',False)] = None
         return original(src,*args,**kw)
     py.run = collect
@@ -40,12 +40,20 @@ def compare():
       '0.1+0.2','1 + 2.3e-5','8e200 / 2e-50','1e-320','1e-400','1e400',
       '1e300 * 1e300','1.7976931348623157e308', '5e-324', '1e-3 * 0.0',
       '"London" <LT> "Paris"', '0 - 2*3', '1/(-2)', '1/(-0.0)', '0/-2',
-      'G=1; {x:G}', 'ID={$x:$x}; <ID> [null,0.125,true]', '<{x:x}> 4',
-      'F={n:n+1}; G={n:n+1}; {a:<F> a} == {a:<G> a}',
-      'I=If; <I> [true, 3, 1/0]', '<Map> 12','<Merge> [{"k":1},{"k":2}]',
+      'G:=1; {x:G}', 'ID:={$x:$x}; <ID> [null,0.125,true]', '<{x:x}> 4',
+      'F:={n:n+1}; G:={n:n+1}; {a:<F> a} == {a:<G> a}',
+      'I:=If; <I> [true, 3, 1/0]', '<Map> 12','<Merge> [{"k":1},{"k":2}]',
+      r'<Keys> {"b":1,"a":2,"\u0062":3,k:1/0}',
+      r'<Keys> {"\ud800\udc00":1,"\udbff\udfff":2,"\\udfff":3}',
+      r'<Join> ["\ud800",["a","b"]]', r'<Keys> {"\udc00":0}',
+      '<Join> [" → ", <Keys> {"α":0, "🥝":1}]',
+      'K:=Keys; J:=Join; Keys:=7; Join:=8; [<J> ["", <K> {"a":0}], Keys, Join]',
+      '<Keys> []', '<Join> [",", [true]]',
+      '<Join> ["/", [' + ','.join('"k"' for _ in range(1000)) + ']]',
+      '<Keys> {' + ','.join(f'"k{i%97}":{i}' for i in range(1000)) + '}',
       '<<Map> {n:n*n+1}> [' + ','.join(map(str, range(1000))) + ']',
-      'A = [true,false]; <And> A', '10 <LE> 5', '3 <GT> 2', '2 <GE> 2',
-      '<<{$f: {z: <$f> {y:y}}}> {x:x}> null', 'X = 3; X = 4; X',
+      'A := [true,false]; <And> A', '10 <LE> 5', '3 <GT> 2', '2 <GE> 2',
+      '<<{$f: {z: <$f> {y:y}}}> {x:x}> null', 'X := 3; X := 4; X',
       '<{"k":1,"k":2}> "k"', '3 <{[a,b]:a*b}> 7', '<{[x,y]:x}> [1]',
       '<<Map> {x: {"value": x}}> []', '<{[a,[b,c]]: c}> [1,[2,3]]'
     ]

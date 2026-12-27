@@ -30,17 +30,21 @@
 """
 NewfoundJSON: A JSON expression language inspired by NF + AxCount.
 
-- Plain lowercase variables (x): Cantorian pure-JSON data (exempt from stratification).
+- Plain lowercase variables (x) hold finitary JSON values and can occur at any level.
 - $-prefixed variables ($f): higher-order variables (strictly stratified in O(n)).
 - Uppercase names (BASE): top-level acyclic definitions and built-in combinators.
 - Bare primitive operators: ==, !=, +, -, *, /, unary -.
 - Prefix application associates to the right: <f> <g> x means <f> (<g> x).
 - Infix calls a <f> b pass [a, b] to f.
+- <Keys> obj lists distinct explicit keys in insertion order.
+- <Join> [separator, strings] joins an array of strings.
+- <Flatten> rows concatenates one layer at a global definition or the final result.
+- Local bindings and updates: (sum := 0; for x in xs (sum = sum + x); sum).
 """
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import math
 import re
@@ -56,17 +60,19 @@ class Token:
     kind: str  # "{", "}", "<", ">", "(", ")", "[", "]", ":", ",", ";", "=", "STRING", "NUM", "BOOL", "NULL", "LOWER", "STRAT", "UPPER", "OP", "EOF"
     text: str
     pos: int
+    nl: bool = field(default=False, compare=False, repr=False)
+    line: int = field(default=0, compare=False, repr=False)
 
 
 TOKEN_SPEC = re.compile(
     r"""
     (?P<WS>      \s+ )
-  | (?P<COMMENT> --[^\n]* )
+  | (?P<COMMENT> --[^\r\n]* )
   | (?P<STRING>  "(?:\\.|[^"\\])*" )
   | (?P<NUM>     (?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)? )
   | (?P<OP>      ==|!=|[+\-*/] )
   | (?P<STRAT>   \$[a-z_][A-Za-z0-9_]* )
-  | (?P<PUNCT>   [{}()<>\[\]:,;=] )
+  | (?P<PUNCT>   [{}()<>\[\]:,;=])
   | (?P<IDENT>   [A-Za-z_][A-Za-z0-9_]* )
     """,
     re.VERBOSE,
@@ -104,6 +110,7 @@ class BudgetErr(EvalErr):
 @dataclass
 class Budget:
     """Counters for a single run. These limits do not provide process isolation."""
+    max_input_bytes: int = 65_536
     max_tokens: int = 2_000
     max_nesting: int = 64
     max_steps: int = 5_000
@@ -111,9 +118,11 @@ class Budget:
     max_output_nodes: int = 2_000
     max_eval_depth: int = 128
     max_int_bits: int = 128
+    max_string_bytes: int = field(default=1_048_576, kw_only=True)
 
     steps: int = 0
     alloc_nodes: int = 0
+    string_bytes: int = 0
 
     def tick(self, n: int = 1) -> None:
         self.steps += n
@@ -129,35 +138,78 @@ class Budget:
         if isinstance(val, int) and not isinstance(val, bool) and val.bit_length() > self.max_int_bits:
             raise BudgetErr(f"integer bit-width exceeded ({self.max_int_bits} bits)")
 
+    def charge_string(self, s: str, copies: int = 1) -> None:
+        """Count cumulative Keys/Join payloads before allocating a joined string."""
+        if copies <= 0:
+            return
+        # Count UTF-8 bytes without allocating an encoded copy of a long key.
+        size = len(s) if s.isascii() else sum(
+            1 + (c >= 0x80) + (c >= 0x800) + (c >= 0x10000) for c in map(ord, s)
+        )
+        self.string_bytes += copies * size
+        if self.string_bytes > self.max_string_bytes:
+            raise BudgetErr(f"string budget exceeded ({self.max_string_bytes} UTF-8 bytes)")
+
+
+def _check_input_size(src: str, budget: Budget | None) -> None:
+    if budget is None:
+        return
+    limit = budget.max_input_bytes
+    try:
+        too_large = len(src) > limit or len(src.encode("utf-8")) > limit
+    except UnicodeEncodeError as exc:
+        raise SyntaxErr(f"pos {exc.start}: unpaired Unicode surrogate in source") from exc
+    if too_large:
+        raise SandboxErr(f"input size limit exceeded ({limit} bytes)")
+
 
 def lex(src: str, max_tokens: int | None = None) -> list[Token]:
     tokens: list[Token] = []
     pos = 0
+    pending_nl = False
+    line = 0
     while pos < len(src):
         m = TOKEN_SPEC.match(src, pos)
         if not m:
             raise SyntaxErr(f"pos {pos}: unexpected character {src[pos]!r}")
         kind = m.lastgroup
         text = m.group()
-        if kind in ("WS", "COMMENT"):
+        if kind == "WS":
+            k = 0
+            while k < len(text):
+                ch = text[k]
+                if ch == "\r":
+                    line += 1
+                    pending_nl = True
+                    if k + 1 < len(text) and text[k + 1] == "\n":
+                        k += 2
+                        continue
+                elif ch == "\n":
+                    line += 1
+                    pending_nl = True
+                k += 1
+        elif kind == "COMMENT":
             pass
         elif kind == "PUNCT":
-            tokens.append(Token(text, text, pos))
+            tokens.append(Token(text, text, pos, nl=pending_nl, line=line))
+            pending_nl = False
         elif kind == "IDENT":
             if text in ("true", "false"):
-                tokens.append(Token("BOOL", text, pos))
+                tokens.append(Token("BOOL", text, pos, nl=pending_nl, line=line))
             elif text == "null":
-                tokens.append(Token("NULL", text, pos))
+                tokens.append(Token("NULL", text, pos, nl=pending_nl, line=line))
             elif text[0].isupper():
-                tokens.append(Token("UPPER", text, pos))
+                tokens.append(Token("UPPER", text, pos, nl=pending_nl, line=line))
             else:
-                tokens.append(Token("LOWER", text, pos))
+                tokens.append(Token("LOWER", text, pos, nl=pending_nl, line=line))
+            pending_nl = False
         else:
-            tokens.append(Token(kind, text, pos))
+            tokens.append(Token(kind, text, pos, nl=pending_nl, line=line))
+            pending_nl = False
         if max_tokens is not None and len(tokens) > max_tokens:
             raise SandboxErr(f"token limit exceeded ({max_tokens} tokens)")
         pos = m.end()
-    tokens.append(Token("EOF", "", pos))
+    tokens.append(Token("EOF", "", pos, nl=pending_nl, line=line))
     return tokens
 
 
@@ -170,6 +222,7 @@ class Var:
     name: str
     is_global: bool = False
     is_strat: bool = False
+    pos: int = field(default=-1, compare=False, repr=False)
 
 
 @dataclass(frozen=True, eq=False)
@@ -206,6 +259,7 @@ class Array:
 class PVar:
     name: str
     is_strat: bool = False
+    pos: int = field(default=-1, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -252,7 +306,7 @@ def fmt_pat(p: Pat) -> str:
 
 def fmt(e: Expr) -> str:
     if isinstance(e, Var):
-        return e.name
+        return e.name.removesuffix("#global") if e.is_global else e.name
     if isinstance(e, Lit):
         return json.dumps(e.val)
     if isinstance(e, UnaryOp):
@@ -272,6 +326,9 @@ def fmt(e: Expr) -> str:
     if isinstance(e, Lam):
         return "{" + f"{fmt_pat(e.pat)}: {fmt(e.body)}" + "}"
     if isinstance(e, App):
+        if (isinstance(e.fn, Lam) and e.fn.pat == PVar("") and
+                isinstance(e.arg, Obj) and len(e.arg.pairs) == 1):
+            return "{" + fmt(e.arg.pairs[0][1]) + "}"
         # Prefix calls group to the right. BinOp already supplies its own parentheses.
         return f"<{fmt(e.fn)}> {fmt(e.arg)}"
     raise TypeError(e)
@@ -311,14 +368,107 @@ def precheck_tokens(
 
 CMP_GLOBALS = {"LT", "GT", "LE", "GE"}
 LOW_INFIX_GLOBALS = CMP_GLOBALS | {"And", "Or"}
-BUILTINS = {"If", "And", "Or", "Not", "Map", "Merge"} | CMP_GLOBALS
+SHADOWABLE_BUILTINS = {"Fold", "Filter", "Keys", "Join", "Flatten"}
+# Flatten is an eager root operation. It never denotes a callable value.
+BUILTINS = ({"If", "And", "Or", "Not", "Map", "Merge"} | CMP_GLOBALS
+            | (SHADOWABLE_BUILTINS - {"Flatten"}))
+FLATTEN_PLACEMENT = "Flatten must cover a whole global definition or the final result"
+EXPR_START_KINDS = {
+    "(", "[", "{", "<", "STRING", "NUM", "BOOL", "NULL", "UPPER", "LOWER", "STRAT",
+}
+
+
+def pattern_names(pat: Pat):
+    """Yield leaves in source order, including their level and position."""
+    if isinstance(pat, PVar):
+        yield pat
+    else:
+        for p in pat.pats:
+            yield from pattern_names(p)
+
+
+@dataclass
+class _Block:
+    """A sequence of rebindings and the names written outside this scope."""
+    steps: list[tuple[Pat, Expr]] = field(default_factory=list)
+    declared: set[str] = field(default_factory=set)
+    writes: dict[str, PVar] = field(default_factory=dict)
+
+    def bind(self, pat: Pat, rhs: Expr, update: bool) -> None:
+        pvars = list(pattern_names(pat))
+        if update:
+            for x in pvars:
+                if x.name not in self.declared:
+                    self.writes.setdefault(x.name, x)
+        else:
+            for x in pvars:
+                if x.name in self.declared or x.name in self.writes:
+                    raise SyntaxErr(f"pos {x.pos}: already bound or updated '{x.name}', use '=' to update")
+            for x in pvars:
+                self.declared.add(x.name)
+        self.steps.append((pat, rhs))
+
+    def finish(self, result: Expr) -> Expr:
+        for pat, rhs in reversed(self.steps):
+            result = App(Lam(pat, result), rhs)
+        return result
+
+    def loop(self, item: Pat, items: Expr, body: _Block, budget: Budget | None) -> None:
+        for x in pattern_names(item):
+            if x.name in body.writes or x.name in body.declared:
+                raise SyntaxErr(f"pos {x.pos}: loop item '{x.name}' is read-only")
+        if not body.writes:
+            raise SyntaxErr("a for body must update an enclosing local")
+        # A single value stays unboxed. Several writes form one simultaneous
+        # tuple rebinding. Each right-hand side remains in the core just once.
+        names = tuple(body.writes.values())
+        if budget:
+            budget.alloc(10 + 3 * len(names))
+        # The initial state and the body result refer to different bindings.
+        # Give each occurrence its own node for lexical site numbering.
+        def read_state() -> Expr:
+            values = tuple(Var(x.name, is_strat=x.is_strat, pos=x.pos) for x in names)
+            return values[0] if len(names) == 1 else Array(values)
+        state: Pat = names[0] if len(names) == 1 else PTuple(names)
+        step = Lam(PTuple((state, item)), body.finish(read_state()))
+        folded = App(App(Var("Fold", is_global=True), step), Array((read_state(), items)))
+        self.bind(state, folded, True)
+
+    def branch(
+        self, cond: Expr, then_block: _Block, else_block: _Block | None, budget: Budget | None
+    ) -> None:
+        if else_block is not None and (
+            (then_block.writes.keys() & else_block.declared)
+            or (else_block.writes.keys() & then_block.declared)
+        ):
+            raise SyntaxErr("branch local shadows an updated outer local")
+        writes = dict(then_block.writes)
+        if else_block is not None:
+            for name, pvar in else_block.writes.items():
+                writes.setdefault(name, pvar)
+        if not writes:
+            raise SyntaxErr("an if step must update an enclosing local")
+        names = tuple(writes.values())
+        if budget:
+            budget.alloc(8 + 3 * len(names))
+        def read_state() -> Expr:
+            values = tuple(Var(x.name, is_strat=x.is_strat, pos=x.pos) for x in names)
+            return values[0] if len(names) == 1 else Array(values)
+        state: Pat = names[0] if len(names) == 1 else PTuple(names)
+        then_expr = then_block.finish(read_state())
+        else_expr = else_block.finish(read_state()) if else_block is not None else read_state()
+        branched = App(Var("If", is_global=True), Array((cond, then_expr, else_expr)))
+        self.bind(state, branched, True)
 
 
 class Parser:
     def __init__(self, tokens: list[Token], budget: Budget | None = None):
+        # Earlier definitions can shadow primitives added after launch.
+        self.shadowed: set[str] = set()
         self.tokens = tokens
         self.budget = budget
         self.i = 0
+        self.implicit_semi_lines: list[int] = []
 
     def json_literal(self, tok: Token) -> Any:
         if self.budget and tok.kind == "NUM" and tok.text.isdigit():
@@ -329,6 +479,10 @@ class Parser:
             value = json.loads(tok.text)
         except ValueError as exc:
             raise SyntaxErr(f"pos {tok.pos}: invalid JSON literal ({exc})") from exc
+        # json.loads combines valid escaped pairs but leaves lone surrogates
+        # in the result. Native strings contain only Unicode scalar values.
+        if isinstance(value, str) and not value.isascii() and re.search(r"[\ud800-\udfff]", value):
+            raise SyntaxErr(f"pos {tok.pos}: unpaired Unicode surrogate in string")
         if isinstance(value, float) and not math.isfinite(value):
             raise SyntaxErr(f"pos {tok.pos}: number out of range")
         if self.budget and tok.kind == "NUM":
@@ -356,104 +510,171 @@ class Parser:
         self.eat(">")
         return name
 
+    def _can_continue_nl(self, mode: str) -> bool:
+        # A complete RHS ends before a prefix call or unary minus. Put a
+        # binary operator at the end of the line to continue an assignment.
+        tok = self.peek()
+        return (not tok.nl or mode == "free" or
+                (tok.kind == "OP" and tok.text != "-"))
+
+    def _parse_block_body(self) -> Expr:
+        block = self.parse_steps(body=False)
+        if block.writes:
+            x = next(iter(block.writes.values()))
+            raise SyntaxErr(f"pos {x.pos}: '{x.name}' needs a local ':=' before '='")
+        result = self.parse_expr("free")
+        return block.finish(result)
+
     def parse_program(self) -> Program:
         defs: list[tuple[str, Expr, tuple[Token, ...]]] = []
-        while self.peek(0).kind == "UPPER" and self.peek(1).kind == "=":
+        while self.peek(0).kind == "UPPER" and (
+            (self.peek(1).kind == ":" and self.peek(2).kind == "=")
+            or self.peek(1).kind == "="
+        ):
             name_tok = self.eat("UPPER")
-            if name_tok.text in BUILTINS:
+            if name_tok.text in BUILTINS and name_tok.text not in SHADOWABLE_BUILTINS:
                 raise SyntaxErr(f"pos {name_tok.pos}: cannot redefine built-in '{name_tok.text}'")
+            if self.peek().kind == "=":
+                raise SyntaxErr(f"pos {self.peek().pos}: expected ':=' after '{name_tok.text}'")
+            self.eat(":")
             self.eat("=")
             start = self.i
-            rhs = self.parse_expr()
+            rhs = self.parse_expr("stmt")
             end = self.i
-            self.eat(";")
-            defs.append((name_tok.text, rhs, tuple(self.tokens[start:end])))
+            if self.peek().kind == ";":
+                self.eat(";")
+            elif self.peek().nl:
+                if self.peek().kind != "EOF":
+                    self.implicit_semi_lines.append(self.tokens[self.i - 1].line)
+            else:
+                tok = self.peek()
+                raise SyntaxErr(f"pos {tok.pos}: expected ';' or newline, got {tok.kind!r} ({tok.text!r})")
+            name = name_tok.text
+            if name in SHADOWABLE_BUILTINS:
+                self.shadowed.add(name)
+                name += "#global"
+            defs.append((name, rhs, tuple(self.tokens[start:end])))
         start = self.i
-        expr = self.parse_expr()
+        expr = self._parse_block_body()
         end = self.i
         self.eat("EOF")
         return Program(tuple(defs), expr, tuple(self.tokens[start:end]))
 
-    def parse_expr(self) -> Expr:
-        return self.parse_or()
+    def parse_expr(self, mode: str = "free") -> Expr:
+        return self.parse_or(mode)
 
-    def parse_or(self) -> Expr:
-        left = self.parse_and()
-        while self._peek_named_global({"Or"}):
+    def parse_or(self, mode: str = "free") -> Expr:
+        left = self.parse_and(mode)
+        while self._can_continue_nl(mode) and self._peek_named_global({"Or"}):
             name = self._eat_named_global()
-            right = self.parse_and()
+            right = self.parse_and(mode)
             left = App(Var(name, is_global=True), Array((left, right)))
         return left
 
-    def parse_and(self) -> Expr:
-        left = self.parse_cmp()
-        while self._peek_named_global({"And"}):
+    def parse_and(self, mode: str = "free") -> Expr:
+        left = self.parse_cmp(mode)
+        while self._can_continue_nl(mode) and self._peek_named_global({"And"}):
             name = self._eat_named_global()
-            right = self.parse_cmp()
+            right = self.parse_cmp(mode)
             left = App(Var(name, is_global=True), Array((left, right)))
         return left
 
-    def parse_cmp(self) -> Expr:
-        left = self.parse_add()
-        if self.peek().kind == "OP" and self.peek().text in ("==", "!="):
+    def parse_cmp(self, mode: str = "free") -> Expr:
+        left = self.parse_add(mode)
+        if self._can_continue_nl(mode) and self.peek().kind == "OP" and self.peek().text in ("==", "!="):
             sym = self.eat("OP").text
-            right = self.parse_add()
-            return BinOp(sym, left, right)
-        if self._peek_named_global(CMP_GLOBALS):
+            right = self.parse_add(mode)
+            res: Expr = BinOp(sym, left, right)
+            if self._can_continue_nl(mode) and (
+                (self.peek().kind == "OP" and self.peek().text in ("==", "!="))
+                or self._peek_named_global(CMP_GLOBALS)
+            ):
+                raise SyntaxErr(f"pos {self.peek().pos}: parenthesize chained comparisons")
+            return res
+        if self._can_continue_nl(mode) and self._peek_named_global(CMP_GLOBALS):
             name = self._eat_named_global()
-            right = self.parse_add()
-            return App(Var(name, is_global=True), Array((left, right)))
+            right = self.parse_add(mode)
+            res = App(Var(name, is_global=True), Array((left, right)))
+            if self._can_continue_nl(mode) and (
+                (self.peek().kind == "OP" and self.peek().text in ("==", "!="))
+                or self._peek_named_global(CMP_GLOBALS)
+            ):
+                raise SyntaxErr(f"pos {self.peek().pos}: parenthesize chained comparisons")
+            return res
         return left
 
-    def parse_add(self) -> Expr:
-        left = self.parse_mul()
-        while self.peek().kind == "OP" and self.peek().text in ("+", "-"):
+    def parse_add(self, mode: str = "free") -> Expr:
+        left = self.parse_mul(mode)
+        while self._can_continue_nl(mode) and self.peek().kind == "OP" and self.peek().text in ("+", "-"):
             sym = self.eat("OP").text
-            right = self.parse_mul()
+            right = self.parse_mul(mode)
             left = BinOp(sym, left, right)
         return left
 
-    def parse_mul(self) -> Expr:
-        left = self.parse_infix_gen()
-        while self.peek().kind == "OP" and self.peek().text in ("*", "/"):
+    def parse_mul(self, mode: str = "free") -> Expr:
+        left = self.parse_infix_gen(mode)
+        while self._can_continue_nl(mode) and self.peek().kind == "OP" and self.peek().text in ("*", "/"):
             sym = self.eat("OP").text
-            right = self.parse_infix_gen()
+            right = self.parse_infix_gen(mode)
             left = BinOp(sym, left, right)
         return left
 
-    def parse_infix_gen(self) -> Expr:
-        left = self.parse_prefix()
-        while self.peek().kind == "<" and not self._peek_named_global(LOW_INFIX_GLOBALS):
+    def parse_infix_gen(self, mode: str = "free") -> Expr:
+        left = self.parse_prefix(mode)
+        while self._can_continue_nl(mode) and self.peek().kind == "<" and not self._peek_named_global(LOW_INFIX_GLOBALS):
             self.eat("<")
-            op_expr = self.parse_expr()
+            op_expr = self.parse_expr("free")
             self.eat(">")
-            right = self.parse_prefix()
+            right = self.parse_prefix(mode)
             left = App(op_expr, Array((left, right)))
         return left
 
-    def parse_prefix(self) -> Expr:
+    def parse_prefix(self, mode: str = "free") -> Expr:
         """Parse <f> <g> x as <f> (<g> x), leaving infix operators to the caller."""
         if self.peek().kind == "<":
             self.eat("<")
-            fn = self.parse_expr()
+            fn = self.parse_expr("free")
             self.eat(">")
-            return App(fn, self.parse_prefix())
+            return App(fn, self.parse_prefix(mode))
         if self.peek().kind == "OP" and self.peek().text == "-":
             self.eat("OP")
-            return UnaryOp("-", self.parse_prefix())
+            return UnaryOp("-", self.parse_prefix(mode))
         return self.parse_atom()
+
+    def _parse_paren_expr(self) -> Expr:
+        self.eat("(")
+        res = self._parse_block_body()
+        self.eat(")")
+        return res
+
+    def _parse_if_expr(self) -> Expr:
+        self.eat("LOWER")  # "if"
+        cond = self.parse_expr("free")
+        then_expr = self._parse_paren_expr()
+        if not (self.peek().kind == "LOWER" and self.peek().text == "else"):
+            tok = self.peek()
+            raise SyntaxErr(f"pos {tok.pos}: expected 'else', got {tok.kind!r} ({tok.text!r})")
+        self.eat("LOWER")
+        if self._is_if_expr_start():
+            else_expr = self._parse_if_expr()
+        else:
+            else_expr = self._parse_paren_expr()
+        return App(Var("If", is_global=True), Array((cond, then_expr, else_expr)))
 
     def parse_atom(self) -> Expr:
         tok = self.peek()
         if tok.kind == "LOWER":
+            if tok.text == "if" and self._is_if_expr_start():
+                return self._parse_if_expr()
             self.i += 1
-            return Var(tok.text)
+            return Var(tok.text, pos=tok.pos)
         if tok.kind == "STRAT":
             self.i += 1
-            return Var(tok.text, is_strat=True)
+            return Var(tok.text, is_strat=True, pos=tok.pos)
         if tok.kind == "UPPER":
             self.i += 1
-            return Var(tok.text, is_global=True)
+            name = tok.text + "#global" if tok.text in self.shadowed else tok.text
+            return Var(name, is_global=True, pos=tok.pos)
         if tok.kind in ("STRING", "NUM"):
             self.i += 1
             return Lit(self.json_literal(tok))
@@ -464,24 +685,235 @@ class Parser:
             self.i += 1
             return Lit(None)
         if tok.kind == "(":
-            self.eat("(")
-            inner = self.parse_expr()
-            self.eat(")")
-            return inner
+            return self._parse_paren_expr()
         if tok.kind == "[":
             return self.parse_array()
         if tok.kind == "{":
             return self.parse_brace()
         raise SyntaxErr(f"pos {tok.pos}: unexpected token {tok.kind!r} ({tok.text!r})")
 
+    def _skip_balanced(self, idx: int) -> int | None:
+        if idx >= len(self.tokens) - 1 or self.tokens[idx].kind != "(":
+            return None
+        stk = [")"]
+        j = idx + 1
+        close_for = {"(": ")", "[": "]", "{": "}", "<": ">"}
+        closers = {")", "]", "}", ">"}
+        while j < len(self.tokens) - 1:
+            tk = self.tokens[j].kind
+            if tk in close_for:
+                stk.append(close_for[tk])
+            elif tk in closers:
+                if tk != stk[-1]:
+                    return None
+                stk.pop()
+                if not stk:
+                    return j + 1
+            j += 1
+        return None
+
+    def _scan_cond_and_then(self, idx: int) -> int | None:
+        stk: list[str] = []
+        prev_ended = False
+        close_for = {"(": ")", "[": "]", "{": "}", "<": ">"}
+        closers = {")", "]", "}", ">"}
+        j = idx
+        end = len(self.tokens) - 1  # exclude EOF
+        while j < end:
+            tok = self.tokens[j]
+            t = tok.text
+            k = tok.kind
+            if stk:
+                if k in close_for:
+                    stk.append(close_for[k])
+                elif k in closers:
+                    if k != stk[-1]:
+                        return None
+                    stk.pop()
+                    if not stk:
+                        prev_ended = k != ">"
+                j += 1
+                continue
+            if prev_ended and k == "(":
+                return self._skip_balanced(j)
+            if k in (";", ",", ":", "=", ")", "]", "}", ">") or (k == "LOWER" and t == "else"):
+                return None
+            if not prev_ended and k == "LOWER" and t == "if":
+                inner = self._scan_if_chain_at(j)
+                if inner is None or not inner[0]:
+                    return None
+                prev_ended = True
+                j = inner[1]
+                continue
+            if k in close_for:
+                stk.append(close_for[k])
+                prev_ended = False
+                j += 1
+                continue
+            if k == "OP":
+                prev_ended = False
+                j += 1
+                continue
+            prev_ended = True
+            j += 1
+        return None
+
+    def _scan_if_chain_at(self, idx: int) -> tuple[bool, int] | None:
+        end = len(self.tokens) - 1
+        if idx + 1 >= end:
+            return None
+        t0, t1 = self.tokens[idx], self.tokens[idx + 1]
+        if not (t0.kind == "LOWER" and t0.text == "if"):
+            return None
+        if not (t1.kind in EXPR_START_KINDS or (t1.kind == "OP" and t1.text == "-")):
+            return None
+        after_then = self._scan_cond_and_then(idx + 1)
+        if after_then is None:
+            return None
+        if after_then < end and self.tokens[after_then].kind == "LOWER" and self.tokens[after_then].text == "else":
+            if after_then + 1 < end:
+                nxt = self.tokens[after_then + 1]
+                if nxt.kind == "LOWER" and nxt.text == "if":
+                    sub = self._scan_if_chain_at(after_then + 1)
+                    if sub is not None:
+                        return sub
+                    return (False, after_then)
+                if nxt.kind == "(":
+                    after_else = self._skip_balanced(after_then + 1)
+                    if after_else is not None:
+                        return (True, after_else)
+                    return (False, after_then)
+        return (False, after_then)
+
+    def _is_if_expr_start(self, offset: int = 0) -> bool:
+        return self._scan_if_chain_at(self.i + offset) is not None
+
+    def _pattern_end_at(self, idx: int, end: int) -> int | None:
+        if idx >= end:
+            return None
+        if self.tokens[idx].kind == "[":
+            depth = 0
+            j = idx
+            while j < end and self.tokens[j].kind in ("[", "]", ",", "LOWER", "STRAT"):
+                tk = self.tokens[j].kind
+                j += 1
+                depth += (tk == "[") - (tk == "]")
+                if not depth:
+                    return j
+            return None
+        if self.tokens[idx].kind in ("LOWER", "STRAT"):
+            return idx + 1
+        return None
+
+    def _binding_start_at(self, idx: int, end: int | None = None) -> bool:
+        lim = (len(self.tokens) - 1) if end is None else end
+        pe = self._pattern_end_at(idx, lim)
+        if pe is None or pe >= lim:
+            return False
+        if self.tokens[pe].kind == "=":
+            return True
+        return self.tokens[pe].kind == ":" and pe + 1 < lim and self.tokens[pe + 1].kind == "="
+
+    def _colon_start_at(self, idx: int) -> bool:
+        end = len(self.tokens) - 1
+        if idx >= end or self.tokens[idx].kind != ":":
+            return False
+        return not (idx + 1 < end and self.tokens[idx + 1].kind == "=")
+
+    def _lambda_start_at(self, idx: int) -> bool:
+        end = len(self.tokens) - 1
+        pe = self._pattern_end_at(idx, end)
+        return pe is not None and self._colon_start_at(pe)
+
+    def _is_if_step_start(self) -> bool:
+        res = self._scan_if_chain_at(self.i)
+        if res is None:
+            return False
+        has_else, after = res
+        if not has_else:
+            return True
+        tok = self.tokens[after]
+        if tok.kind == ";":
+            return True
+        return (tok.nl and tok.kind not in ("EOF", ")", "}", ",", "]", ">")
+                and (tok.kind != "OP" or tok.text == "-"))
+
+    def starts_step(self, *, body: bool) -> bool:
+        # Contextual syntax. A grouped array or a local called "for" or "if" is
+        # still an ordinary expression. Look past a possible tuple pattern.
+        if self.peek().kind == "LOWER" and self.peek().text == "for" and self.peek(1).kind in ("LOWER", "STRAT", "["):
+            return True
+        if self._is_if_expr_start() if body else self._is_if_step_start():
+            return True
+        return self._binding_start_at(self.i)
+
+    def _parse_if_step(self, block: _Block) -> None:
+        self.eat("LOWER")  # "if"
+        cond = self.parse_expr("free")
+        self.eat("(")
+        then_block = self.parse_steps(body=True)
+        self.eat(")")
+        else_block: _Block | None = None
+        if self.peek().kind == "LOWER" and self.peek().text == "else":
+            self.eat("LOWER")
+            if self._is_if_expr_start():
+                else_block = _Block()
+                self._parse_if_step(else_block)
+            else:
+                self.eat("(")
+                else_block = self.parse_steps(body=True)
+                self.eat(")")
+        block.branch(cond, then_block, else_block, self.budget)
+
+    def parse_steps(self, *, body: bool) -> _Block:
+        block = _Block()
+        while self.starts_step(body=body):
+            if self.peek().kind == "LOWER" and self.peek().text == "for" and self.peek(1).kind in ("LOWER", "STRAT", "["):
+                self.eat("LOWER")
+                item = self.parse_pattern()
+                if self.peek().text != "in":
+                    raise SyntaxErr(f"pos {self.peek().pos}: expected 'in' after loop pattern")
+                self.eat("LOWER")
+                items = self.parse_expr("free")
+                self.eat("(")
+                inner = self.parse_steps(body=True)
+                self.eat(")")
+                block.loop(item, items, inner, self.budget)
+            elif self._is_if_expr_start() if body else self._is_if_step_start():
+                self._parse_if_step(block)
+            else:
+                pat = self.parse_pattern()
+                if self.peek().kind == ":":
+                    self.eat(":")
+                    self.eat("=")
+                    update = False
+                else:
+                    self.eat("=")
+                    update = True
+                block.bind(pat, self.parse_expr("stmt"), update)
+                if self.budget:
+                    self.budget.alloc(2)
+            if self.peek().kind == ";":
+                self.eat(";")
+            elif body and self.peek().kind == ")":
+                break
+            elif self.peek().nl:
+                self.implicit_semi_lines.append(self.tokens[self.i - 1].line)
+            else:
+                tok = self.peek()
+                raise SyntaxErr(f"pos {tok.pos}: expected ';' or newline between steps, got {tok.kind!r} ({tok.text!r})")
+        if body and self.peek().kind != ")":
+            raise SyntaxErr(f"pos {self.peek().pos}: expected local binding or update in block body")
+        return block
+
     def parse_array(self) -> Array:
         self.eat("[")
         items: list[Expr] = []
         if self.peek().kind != "]":
-            items.append(self.parse_expr())
+            items.append(self.parse_expr("free"))
             while self.peek().kind == ",":
                 self.eat(",")
-                items.append(self.parse_expr())
+                items.append(self.parse_expr("free"))
         self.eat("]")
         return Array(tuple(items))
 
@@ -491,6 +923,15 @@ class Parser:
         if nxt == "}":
             self.eat("}")
             return Obj(())
+        if not self._colon_start_at(self.i + 1) and not self._lambda_start_at(self.i):
+            # A field lowers the level. Its wrapper is projected only after
+            # the low binder has validated the runtime value. The empty name
+            # is impossible in source, and the binder never scopes over e.
+            e = self._parse_block_body()
+            self.eat("}")
+            if self.budget:
+                self.budget.alloc(7)
+            return App(Lam(PVar(""), App(Var(""), Lit(""))), Obj((("", e),)))
         if nxt == "STRING":
             pairs: list[tuple[str, Expr]] = []
             fallback: tuple[Pat, Expr] | None = None
@@ -498,7 +939,7 @@ class Parser:
                 if self.peek().kind == "STRING":
                     k = self.json_literal(self.eat("STRING"))
                     self.eat(":")
-                    v = self.parse_expr()
+                    v = self.parse_expr("free")
                     pairs.append((k, v))
                     if self.peek().kind == ",":
                         self.eat(",")
@@ -507,7 +948,7 @@ class Parser:
                 elif self.peek().kind in ("LOWER", "STRAT", "["):
                     fb_pat = self.parse_pattern()
                     self.eat(":")
-                    fb_body = self.parse_expr()
+                    fb_body = self._parse_block_body()
                     fallback = (fb_pat, fb_body)
                     break
                 else:
@@ -515,22 +956,20 @@ class Parser:
                     raise SyntaxErr(f"pos {tok.pos}: expected key or fallback pattern, got {tok.kind!r}")
             self.eat("}")
             return Obj(tuple(pairs), fallback)
-        if nxt in ("LOWER", "STRAT", "["):
-            pat = self.parse_pattern()
-            self.eat(":")
-            body = self.parse_expr()
-            self.eat("}")
-            return Lam(pat, body)
-        raise SyntaxErr(f"pos {self.peek().pos}: unexpected {nxt!r} after '{{'")
+        pat = self.parse_pattern()
+        self.eat(":")
+        body = self._parse_block_body()
+        self.eat("}")
+        return Lam(pat, body)
 
     def parse_pattern(self) -> Pat:
         tok = self.peek()
         if tok.kind == "LOWER":
             self.i += 1
-            return PVar(tok.text, is_strat=False)
+            return PVar(tok.text, is_strat=False, pos=tok.pos)
         if tok.kind == "STRAT":
             self.i += 1
-            return PVar(tok.text, is_strat=True)
+            return PVar(tok.text, is_strat=True, pos=tok.pos)
         if tok.kind == "[":
             self.eat("[")
             pats = [self.parse_pattern()]
@@ -543,77 +982,98 @@ class Parser:
 
 
 # =============================================================================
-# 5. Single-Pass O(n) Stratification Checker ({ = +1, < = -1, []/()/OP = 0)
+# 5. Single-pass stratification on the desugared tree (depth = -level)
 # =============================================================================
 
 def check_stratified(
     tokens: tuple[Token, ...] | list[Token], globals_env: dict[str, Expr] | None = None
 ) -> None:
-    depth = 0
-    scopes: list[set[str]] = []
-    # Lookup the innermost binding without scanning enclosing scopes.
-    bindings: dict[str, list[int | None]] = {}
-    delim_stack: list[str] = []
-    in_pattern = False
+    """Check a single expression supplied as tokens, with or without a final EOF."""
+    ts = list(tokens)
+    if not ts or ts[-1].kind != "EOF":
+        end = ts[-1].pos + len(ts[-1].text) if ts else 0
+        ts.append(Token("EOF", "", end))
+    parser = Parser(ts)
+    expr = parser._parse_block_body()
+    parser.eat("EOF")
+    _check_root(expr, globals_env)
 
-    n = len(tokens)
-    for i, tok in enumerate(tokens):
-        k = tok.kind
-        if k == "{":
-            depth += 1
-            scopes.append(set())
-            nxt = tokens[i + 1].kind if i + 1 < n else "EOF"
-            if nxt in ("LOWER", "STRAT", "["):
-                delim_stack.append("LAM")
-                in_pattern = True
-            else:
-                delim_stack.append("OBJ")
-        elif k == "}":
-            delim_stack.pop()
-            for name in scopes.pop():
-                bindings[name].pop()
-            depth -= 1
-        elif k == "<":
-            depth -= 1
-            delim_stack.append("<")
-        elif k == ">":
-            delim_stack.pop()
-            depth += 1
-        elif k in ("[", "("):
-            delim_stack.append(k)
-        elif k in ("]", ")"):
-            delim_stack.pop()
-        elif k == ",":
-            if delim_stack and delim_stack[-1] == "OBJ" and not in_pattern:
-                nxt = tokens[i + 1].kind if i + 1 < n else "EOF"
-                if nxt in ("LOWER", "STRAT", "["):
-                    in_pattern = True
-        elif k == ":":
-            in_pattern = False
-        elif k == "UPPER" and globals_env is not None:
-            if tok.text not in BUILTINS and tok.text not in globals_env:
-                raise StratErr(f"pos {tok.pos}: undefined or forward global '{tok.text}'")
-        elif k in ("LOWER", "STRAT"):
-            if in_pattern:
-                if tok.text in scopes[-1]:
-                    raise StratErr(f"pos {tok.pos}: duplicate binder '{tok.text}'")
-                scopes[-1].add(tok.text)
-                bindings.setdefault(tok.text, []).append(depth if k == "STRAT" else None)
-            else:
-                if not bindings.get(tok.text):
-                    raise StratErr(f"pos {tok.pos}: unbound local '{tok.text}'")
-                bound = bindings[tok.text][-1]
-                if bound is not None and bound != depth:
-                    raise StratErr(
-                        f"pos {tok.pos}: stratification clash on '{tok.text}' "
-                        f"(bound at {bound}, used at {depth})"
-                    )
-    if depth != 0 or scopes or delim_stack:
-        raise StratErr("unbalanced delimiters")
+
+def _is_flatten(expr: Expr, env: dict[str, Expr] | None) -> TypeGuard[App]:
+    # The parser renames a source definition to Flatten#global. A caller of
+    # run() can also supply an ordinary global under the original spelling.
+    return (isinstance(expr, App) and expr.fn == Var("Flatten", is_global=True)
+            and not (env and "Flatten" in env))
+
+
+def _check_root(expr: Expr, globals_env: dict[str, Expr] | None) -> None:
+    # Peel at most one outer call. The argument stays at the root level.
+    _check_levels(expr.arg if _is_flatten(expr, globals_env) else expr, globals_env)
+
+
+def _check_levels(expr: Expr, globals_env: dict[str, Expr] | None = None) -> None:
+    # Per-name stacks give expected constant-time lookup even with shadowing.
+    bindings: dict[str, list[int | None]] = {}
+
+    def bind(pat: Pat, depth: int, names: set[str]) -> None:
+        if isinstance(pat, PTuple):
+            for part in pat.pats:
+                bind(part, depth, names)
+            return
+        if pat.name in names:
+            raise StratErr(f"pos {pat.pos}: duplicate binder '{pat.name}'")
+        names.add(pat.name)
+        bindings.setdefault(pat.name, []).append(depth if pat.is_strat else None)
+
+    def clause(pat: Pat, body: Expr, depth: int) -> None:
+        names: set[str] = set()
+        bind(pat, depth, names)
+        visit(body, depth)
+        for name in names:
+            bindings[name].pop()
+
+    def visit(e: Expr, depth: int) -> None:
+        if isinstance(e, Var):
+            if e.is_global:
+                if e.name == "Flatten" and not (globals_env and e.name in globals_env):
+                    raise StratErr(f"pos {e.pos}: {FLATTEN_PLACEMENT}")
+                if globals_env is not None and e.name not in BUILTINS and e.name not in globals_env:
+                    raise StratErr(f"pos {e.pos}: undefined or forward global '{e.name}'")
+                return
+            if not bindings.get(e.name):
+                raise StratErr(f"pos {e.pos}: unbound local '{e.name}'")
+            bound = bindings[e.name][-1]
+            if bound is not None and bound != depth:
+                raise StratErr(
+                    f"pos {e.pos}: stratification clash on '{e.name}' "
+                    f"(bound at {bound}, used at {depth})"
+                )
+        elif isinstance(e, App):
+            visit(e.fn, depth - 1)
+            visit(e.arg, depth)
+        elif isinstance(e, Lam):
+            clause(e.pat, e.body, depth + 1)
+        elif isinstance(e, Obj):
+            for _, value in e.pairs:
+                visit(value, depth + 1)
+            if e.fallback is not None:
+                clause(*e.fallback, depth + 1)
+        elif isinstance(e, Array):
+            for item in e.items:
+                visit(item, depth)
+        elif isinstance(e, UnaryOp):
+            visit(e.operand, depth)
+        elif isinstance(e, BinOp):
+            visit(e.left, depth)
+            visit(e.right, depth)
+        elif not isinstance(e, Lit):
+            raise TypeError(e)
+
+    visit(expr, 0)
 
 
 # =============================================================================
-# 6. Static 1-Bit Purity Checker
+# 6. Static one-bit check for finitary values
 # =============================================================================
 
 def is_pure_json(e: Expr) -> bool:
@@ -650,6 +1110,8 @@ class _PurityChecker:
         return e
 
     def check_arg(self, pat: Pat, arg: Expr) -> None:
+        if isinstance(pat, PVar) and pat.name == "":
+            return  # Generated by {e}. bind_pat enforces the data check.
         if isinstance(pat, PTuple) and isinstance(arg, Array) and len(pat.pats) == len(arg.items):
             for sub_p, sub_a in zip(pat.pats, arg.items):
                 self.check_arg(sub_p, sub_a)
@@ -680,7 +1142,7 @@ class _PurityChecker:
             self.infer(e.left)
             self.infer(e.right)
             return True
-        # Visit every child, even after finding an impure sibling. An unchecked
+        # Visit every child, even after finding a non-finitary sibling. An unchecked
         # sibling can itself contain an invalid call, including in a dead branch.
         if isinstance(e, Array):
             pure = True
@@ -707,16 +1169,29 @@ class _PurityChecker:
                     return self.infer(e.arg.items[1]) and self.infer(e.arg.items[2])
                 if fn.name in {"And", "Or", "Not"} | CMP_GLOBALS:
                     return True
-                if fn.name in {"Merge", "If"}:
+                if fn.name == "Fold":
+                    return False
+                if fn.name in {"Merge", "If", "Flatten"}:
                     return arg_pure
             if isinstance(fn, App):
                 op = self.resolve(fn.fn)
+                if isinstance(op, Var) and op.is_global and op.name == "Fold":
+                    step = self.resolve(fn.arg)
+                    clean = self.call(step, e.arg, self.infer(fn.arg), mapped=False)
+                    return arg_pure and clean
+                if isinstance(op, Var) and op.is_global and op.name == "Filter":
+                    self.call(self.resolve(fn.arg), e.arg, self.infer(fn.arg), mapped=True)
+                    return arg_pure  # Selected elements come from the input.
                 if isinstance(op, Var) and op.is_global and op.name == "Map":
                     return self.call(self.resolve(fn.arg), e.arg, self.infer(fn.arg), mapped=True)
             return self.call(fn, e.arg, fn_pure, mapped=False)
         raise TypeError(e)
 
     def call(self, fn: Expr, arg: Expr, fn_pure: bool, *, mapped: bool) -> bool:
+        # Successful calls return data even if the argument contains functions.
+        # This also covers aliases and use as a Map callback.
+        if isinstance(fn, Var) and fn.is_global and fn.name in {"Keys", "Join"}:
+            return True
         if isinstance(fn, Lam):
             pat = fn.pat
         elif isinstance(fn, Obj) and fn.fallback is not None:
@@ -750,7 +1225,7 @@ def check_purity(ast: Expr, globals_env: dict[str, Expr] | None = None) -> bool:
 
 
 # =============================================================================
-# 7. Budgeted Substitution, Runtime Purity Wall, Deep Merge & Evaluator
+# 7. Budgeted substitution, runtime checks for finitary values, deep merge and evaluation
 # =============================================================================
 
 def pat_vars(p: Pat) -> set[str]:
@@ -796,11 +1271,19 @@ def _is_partial_map(e: Expr) -> TypeGuard[App]:
     return isinstance(e, App) and isinstance(e.fn, Var) and e.fn.is_global and e.fn.name == "Map"
 
 
+def _is_partial_filter(e: Expr) -> TypeGuard[App]:
+    return isinstance(e, App) and isinstance(e.fn, Var) and e.fn.is_global and e.fn.name == "Filter"
+
+
+def _is_partial_fold(e: Expr) -> TypeGuard[App]:
+    return isinstance(e, App) and isinstance(e.fn, Var) and e.fn.is_global and e.fn.name == "Fold"
+
+
 def _is_callable(e: Expr) -> bool:
     return (
         isinstance(e, (Obj, Lam))
         or (isinstance(e, Var) and e.is_global and e.name in BUILTINS)
-        or _is_partial_map(e)
+        or _is_partial_map(e) or _is_partial_fold(e) or _is_partial_filter(e)
     )
 
 
@@ -943,6 +1426,8 @@ def bind_pat(p: Pat, arg: Expr) -> dict[str, Expr] | None:
     for name, (is_strat, val) in matched.items():
         if not is_strat and not is_pure_json(val):
             if not free_vars(val):
+                if name == "":
+                    raise EvalErr("{e} requires a finitary JSON result")
                 raise EvalErr(
                     f"purity violation: plain binder '{name}' requires pure JSON "
                     f"(use '${name}' for closures), got {fmt(val)}"
@@ -1116,10 +1601,71 @@ def eval_expr(
                 return eval_expr(subst(fn.body, bindings, budget), genv, budget, _depth + 1)
             return _stuck_call(fn, arg, "argument does not match parameter pattern")
 
-        if isinstance(fn, Var) and fn.is_global and fn.name == "Map":
+        if isinstance(fn, Var) and fn.is_global and fn.name == "Keys":
+            if not isinstance(arg, Obj):
+                return _stuck_call(fn, arg, "Keys expects an object")
+            if budget is not None:
+                budget.tick(len(arg.pairs))
+                budget.alloc()
+            keys: dict[str, Lit] = {}
+            for key, _ in arg.pairs:
+                if key not in keys:
+                    if budget is not None:
+                        budget.alloc()
+                        budget.charge_string(key)
+                    keys[key] = Lit(key)
+            return Array(tuple(keys.values()))
+
+        if isinstance(fn, Var) and fn.is_global and fn.name == "Join":
+            if not (isinstance(arg, Array) and len(arg.items) == 2
+                    and isinstance(arg.items[0], Lit) and isinstance(arg.items[0].val, str)
+                    and isinstance(arg.items[1], Array)):
+                return _stuck_call(fn, arg, "Join expects [string separator, array of strings]")
+            sep, items = arg.items
+            if budget is not None:
+                budget.tick(len(items.items))
+                budget.alloc()
+                budget.charge_string(sep.val, len(items.items) - 1)
+            parts: list[str] = []
+            for item in items.items:
+                if not (isinstance(item, Lit) and isinstance(item.val, str)):
+                    return _stuck_call(fn, arg, "Join expects an array of strings")
+                if budget is not None:
+                    budget.charge_string(item.val)
+                parts.append(item.val)
+            return Lit(sep.val.join(parts))
+
+        if isinstance(fn, Var) and fn.is_global and fn.name == "Fold":
             if _is_callable(arg):
                 return App(fn, arg)
-            return _stuck_call(fn, arg, "Map requires a function or object")
+            return _stuck_call(fn, arg, "Fold requires a function or object")
+
+        if _is_partial_fold(fn):
+            if not (isinstance(arg, Array) and len(arg.items) == 2
+                    and isinstance(arg.items[1], Array)):
+                return _stuck_call(fn, arg, "Fold expects [seed, array]")
+            acc, items = arg.items
+            for item in items.items:
+                if budget is not None:
+                    budget.alloc(2)
+                acc = eval_expr(App(fn.arg, Array((acc, item))), genv, budget, _depth + 1)
+            return acc
+
+        if isinstance(fn, Var) and fn.is_global and fn.name in ("Map", "Filter"):
+            if _is_callable(arg):
+                return App(fn, arg)
+            return _stuck_call(fn, arg, f"{fn.name} requires a function or object")
+
+        if _is_partial_filter(fn):
+            if not isinstance(arg, Array):
+                return _stuck_call(fn, arg, "Filter expects an array")
+            if budget is not None:
+                budget.alloc(len(arg.items) + 1)
+            tests = [eval_expr(App(fn.arg, item), genv, budget, _depth + 1)
+                     for item in arg.items]
+            if not all(isinstance(t, Lit) and isinstance(t.val, bool) for t in tests):
+                raise EvalErr("Filter predicate must return a boolean")
+            return Array(tuple(item for item, t in zip(arg.items, tests) if t.val))
 
         if _is_partial_map(fn):
             if not isinstance(arg, Array):
@@ -1195,6 +1741,434 @@ def eval_expr(
 # 8. Public API & Self-Test Suite
 # =============================================================================
 
+def _same_syntax(a: Program, b: Program) -> bool:
+    # Ignore source positions and implicit separators. Walk iteratively so
+    # even long, flat sequences lowered to nested applications can compare.
+    from dataclasses import fields, is_dataclass
+
+    if len(a.defs) != len(b.defs):
+        return False
+    pending: list[tuple[Any, Any]] = [(a.expr, b.expr)]
+    for (x, lhs, _), (y, rhs, _) in zip(a.defs, b.defs):
+        if x != y:
+            return False
+        pending.append((lhs, rhs))
+    while pending:
+        left, right = pending.pop()
+        if type(left) is not type(right):
+            return False
+        if isinstance(left, tuple):
+            if len(left) != len(right):
+                return False
+            pending.extend(zip(left, right))
+        elif is_dataclass(left):
+            pending.extend((getattr(left, f.name), getattr(right, f.name))
+                           for f in fields(left) if f.compare)
+        elif left != right:
+            return False
+    return True
+
+
+def format_nfj(src: str, *, budget: Budget | None = None) -> str:
+    """Indent braced source by four spaces per open brace minus open angle brackets."""
+    _check_input_size(src, budget)
+    norm = src.replace("\r\n", "\n").replace("\r", "\n")
+    tokens = lex(norm, max_tokens=budget.max_tokens if budget else None)
+    precheck_tokens(
+        tokens,
+        sandbox=False,
+        max_nesting=budget.max_nesting if budget else None,
+    )
+    parser = Parser(tokens, budget)
+    original = parser.parse_program()
+    # Permit unresolved names and very long flat expressions. Only the
+    # position of the unshadowed root head may spell the new operation.
+    for name, expr, ts in (*original.defs, ("", original.expr, original.expr_tokens)):
+        head = expr.fn.pos if _is_flatten(expr, None) else None
+        for tok in ts:
+            if tok.kind == "UPPER" and tok.text == "Flatten" and tok.pos != head:
+                raise StratErr(f"pos {tok.pos}: {FLATTEN_PLACEMENT}")
+        if name == "Flatten#global":
+            break
+    semi_lines = set(parser.implicit_semi_lines)
+
+    raw_items: list[tuple[str, Any, Any]] = []
+    for line_idx, line in enumerate(norm.split("\n")):
+        stripped = line.lstrip()
+        if not stripped:
+            if raw_items and raw_items[-1][0] != "blank":
+                raw_items.append(("blank", None, None))
+            continue
+        pos = 0
+        seen_code = False
+        add_semi = line_idx in semi_lines
+        added_semi = False
+        while pos < len(line):
+            m = TOKEN_SPEC.match(line, pos)
+            assert m is not None
+            kind = m.lastgroup
+            text = m.group()
+            pos = m.end()
+            if kind == "WS":
+                continue
+            if kind == "COMMENT":
+                if add_semi and seen_code and not added_semi:
+                    raw_items.append(("tok", ";", None))
+                    added_semi = True
+                raw_items.append(("comment", text, seen_code))
+                break
+            raw_items.append(("tok", text, None))
+            seen_code = True
+        if add_semi and seen_code and not added_semi:
+            raw_items.append(("tok", ";", None))
+    if raw_items and raw_items[-1][0] == "blank":
+        raw_items.pop()
+
+    close_for = {"{": "}", "[": "]", "(": ")", "<": ">"}
+    closers = {"}", "]", ")", ">"}
+    stack: list[tuple[str, str, list[tuple[Any, ...]]]] = []
+    cur: list[tuple[Any, ...]] = []
+    for tag, a, b in raw_items:
+        if tag == "comment":
+            cur.append(("comment", a, b))
+        elif tag == "blank":
+            cur.append(("blank",))
+        else:
+            if a in close_for:
+                stack.append((a, close_for[a], cur))
+                cur = []
+            elif a in closers and stack and stack[-1][1] == a:
+                op, cl, parent = stack.pop()
+                parent.append(("group", op, cl, cur))
+                cur = parent
+            else:
+                cur.append(("atom", a))
+    while stack:
+        op, cl, parent = stack.pop()
+        parent.append(("group", op, cl, cur))
+        cur = parent
+    tree = cur
+
+    unary_preds = {"{", "(", "[", "<", ">", ",", ":", ";", "=", "+", "-", "*", "/", "==", "!=", "in"}
+
+    def is_unary_minus(prev: str | None) -> bool:
+        return prev is None or prev in unary_preds
+
+    def needs_space(prev: str, prev_u: bool, curr: str, nxt: str | None) -> bool:
+        if prev == "-" and curr.startswith("-"):
+            return True
+        if prev == ":" and curr == "=":
+            return False
+        if prev_u:
+            return False
+        if prev in ("{", "(", "[", "<"):
+            return False
+        if curr in ("}", ")", "]", ">", ",", ";"):
+            return False
+        if curr == ":":
+            return nxt == "="
+        return True
+
+    def is_var(t: str) -> bool:
+        return bool(t) and (t[0].islower() or t[0] == "_") and t not in ("true", "false", "null")
+
+    def is_binder_tok(t: str) -> bool:
+        return is_var(t) or t.startswith("$")
+
+    def is_expr_start(t: str) -> bool:
+        return (
+            t in ("(", "[", "{", "<", "-", "true", "false", "null")
+            or t.startswith('"')
+            or (bool(t) and (t[0].isdigit() or t[0].isupper()))
+            or is_var(t)
+            or t.startswith("$")
+        )
+
+    def is_slot_start(prev: str | None) -> bool:
+        return prev is None or prev in ("{", "(", "[", "<", ",", ":", ";", "=", "in")
+
+    def collect_flat(ns: list[tuple[Any, ...]]) -> list[str] | None:
+        out: list[str] = []
+        for n in ns:
+            if n[0] == "atom":
+                out.append(n[1])
+            elif n[0] == "comment":
+                return None
+            elif n[0] == "group":
+                inner = collect_flat(n[3])
+                if inner is None:
+                    return None
+                out.append(n[1])
+                out.extend(inner)
+                out.append(n[2])
+        return out
+
+    def has_disallowed_inline(ts: list[str]) -> bool:
+        prev: str | None = None
+        for i, t in enumerate(ts):
+            nxt = ts[i + 1] if i + 1 < len(ts) else None
+            if t == ";":
+                return True
+            if t == "for" and is_slot_start(prev) and nxt is not None and (nxt == "[" or is_binder_tok(nxt)):
+                return True
+            if t == "if" and (is_slot_start(prev) or prev == "else") and nxt is not None and is_expr_start(nxt):
+                return True
+            prev = t
+        return False
+
+    def join_inline(ts: list[str]) -> str:
+        parts: list[str] = []
+        prev: str | None = None
+        prev_u = False
+        for i, t in enumerate(ts):
+            nxt = ts[i + 1] if i + 1 < len(ts) else None
+            u = t == "-" and is_unary_minus(prev)
+            if prev is not None and needs_space(prev, prev_u, t, nxt):
+                parts.append(" ")
+            parts.append(t)
+            prev = t
+            prev_u = u
+        return "".join(parts)
+
+    def inline_nodes(ns: list[tuple[Any, ...]], max_len: int = 72) -> str | None:
+        ts = collect_flat(ns)
+        if ts is None or has_disallowed_inline(ts):
+            return None
+        s = join_inline(ts)
+        return s if len(s) <= max_len else None
+
+    def is_trivia(n: tuple[Any, ...]) -> bool:
+        return n[0] in ("comment", "blank")
+
+    def first_code(ns: list[tuple[Any, ...]], start: int = 0) -> tuple[Any, ...] | None:
+        for i in range(start, len(ns)):
+            if not is_trivia(ns[i]):
+                return ns[i]
+        return None
+
+    def split_segments(sep: str, ns: list[tuple[Any, ...]]) -> list[tuple[list[tuple[Any, ...]], bool]]:
+        segs: list[tuple[list[tuple[Any, ...]], bool]] = []
+        cur_seg: list[tuple[Any, ...]] = []
+        i = 0
+        while i < len(ns):
+            n = ns[i]
+            if n[0] == "atom" and n[1] == sep:
+                if i + 1 < len(ns) and ns[i + 1][0] == "comment" and ns[i + 1][2]:
+                    cur_seg.append(ns[i + 1])
+                    i += 2
+                else:
+                    i += 1
+                segs.append((cur_seg, True))
+                cur_seg = []
+            else:
+                cur_seg.append(n)
+                i += 1
+        if cur_seg:
+            segs.append((cur_seg, False))
+        return segs
+
+    def split_top_colon(ns: list[tuple[Any, ...]]) -> tuple[list[tuple[Any, ...]], list[tuple[Any, ...]]] | None:
+        for i, n in enumerate(ns):
+            if n[0] == "atom" and n[1] == ":":
+                fc = first_code(ns, i + 1)
+                if fc is not None and fc[0] == "atom" and fc[1] == "=":
+                    continue
+                return ns[:i], ns[i + 1 :]
+        return None
+
+    def strip_trailing_trivia(ns: list[tuple[Any, ...]]) -> tuple[list[tuple[Any, ...]], list[tuple[Any, ...]]]:
+        k = len(ns)
+        while k > 0 and is_trivia(ns[k - 1]):
+            k -= 1
+        return ns[:k], ns[k:]
+
+    def next_atom_after(ns: list[tuple[Any, ...]], start: int = 0) -> str | None:
+        for i in range(start, len(ns)):
+            n = ns[i]
+            if n[0] == "atom":
+                return n[1]
+            if n[0] == "group":
+                return n[1]
+        return None
+
+    lines: list[str] = []
+    cur_indent = ""
+    cur_text = ""
+    prev_tok: str | None = None
+    prev_unary = False
+
+    def indent(depth: int) -> str:
+        # Preserve negative depths within a function head until a line is emitted.
+        return " " * (4 * max(0, depth))
+
+    def flush_line() -> None:
+        nonlocal cur_indent, cur_text, prev_tok, prev_unary
+        if cur_text:
+            lines.append(cur_indent + cur_text)
+            cur_indent = ""
+            cur_text = ""
+            prev_tok = None
+            prev_unary = False
+
+    def emit_blank() -> None:
+        flush_line()
+        if lines and lines[-1] != "":
+            lines.append("")
+
+    def emit_comment(depth: int, text: str, inline: bool) -> None:
+        nonlocal cur_indent, cur_text, prev_tok, prev_unary
+        if inline and cur_text:
+            lines.append(cur_indent + cur_text + " " + text)
+            cur_indent = ""
+            cur_text = ""
+            prev_tok = None
+            prev_unary = False
+        else:
+            flush_line()
+            lines.append(indent(depth) + text)
+
+    def push_raw_token(depth: int, tok: str, nxt: str | None) -> None:
+        nonlocal cur_indent, cur_text, prev_tok, prev_unary
+        u = tok == "-" and is_unary_minus(prev_tok)
+        if not cur_text:
+            cur_indent = indent(depth)
+            cur_text = tok
+        else:
+            sep = " " if needs_space(prev_tok or "", prev_unary, tok, nxt) else ""
+            cur_text = cur_text + sep + tok
+        prev_tok = tok
+        prev_unary = u
+
+    def push_inline_group(depth: int, open_tok: str, close_tok: str, rendered: str) -> None:
+        nonlocal cur_indent, cur_text, prev_tok, prev_unary
+        if not cur_text:
+            cur_indent = indent(depth)
+            cur_text = rendered
+        else:
+            sep = " " if needs_space(prev_tok or "", prev_unary, open_tok, None) else ""
+            cur_text = cur_text + sep + rendered
+        prev_tok = close_tok
+        prev_unary = False
+
+    def open_multi_line(depth: int, open_tok: str, children: list[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
+        push_raw_token(depth, open_tok, None)
+        if children and children[0][0] == "comment" and children[0][2]:
+            emit_comment(depth, children[0][1], True)
+            return children[1:]
+        flush_line()
+        return children
+
+    def emit_group_multi(depth: int, open_tok: str, close_tok: str, children: list[tuple[Any, ...]]) -> None:
+        if open_tok == "<":
+            push_raw_token(depth, "<", next_atom_after(children))
+            emit_nodes(depth - 1, children)
+            push_raw_token(depth, ">", None)
+        elif open_tok == "{":
+            inner_depth = depth + 1
+            children = open_multi_line(depth, "{", children)
+            segs = split_segments(",", children)
+            if len(segs) > 1:
+                emit_separated_segments(inner_depth, ",", segs)
+            else:
+                colon_split = split_top_colon(children)
+                if colon_split is not None:
+                    lhs, rhs = colon_split
+                    fc = first_code(lhs)
+                    is_string_key = fc is not None and fc[0] == "atom" and fc[1].startswith('"')
+                    if is_string_key:
+                        emit_nodes(inner_depth, children)
+                    else:
+                        emit_nodes(inner_depth, lhs)
+                        push_raw_token(inner_depth, ":", None)
+                        rhs_codes = [x for x in rhs if not is_trivia(x)]
+                        lead_has_comment = False
+                        for x in rhs:
+                            if not is_trivia(x):
+                                break
+                            if x[0] == "comment":
+                                lead_has_comment = True
+                        attach_opener = (
+                            not lead_has_comment
+                            and len(rhs_codes) == 1
+                            and rhs_codes[0][0] == "group"
+                            and rhs_codes[0][1] in ("{", "(", "[")
+                        )
+                        if attach_opener:
+                            emit_nodes(inner_depth, rhs)
+                        elif rhs and rhs[0][0] == "comment" and rhs[0][2]:
+                            emit_comment(inner_depth, rhs[0][1], True)
+                            emit_nodes(inner_depth, rhs[1:])
+                        else:
+                            flush_line()
+                            emit_nodes(inner_depth, rhs)
+                else:
+                    emit_nodes(inner_depth, children)
+            flush_line()
+            push_raw_token(depth, "}", None)
+        elif open_tok == "[":
+            children = open_multi_line(depth, "[", children)
+            emit_separated_segments(depth, ",", split_segments(",", children))
+            flush_line()
+            push_raw_token(depth, "]", None)
+        else:
+            children = open_multi_line(depth, "(", children)
+            emit_separated_segments(depth, ";", split_segments(";", children))
+            flush_line()
+            push_raw_token(depth, ")", None)
+
+    def emit_separated_segments(depth: int, sep: str, segs: list[tuple[list[tuple[Any, ...]], bool]]) -> None:
+        for seg_nodes, has_sep in segs:
+            core, trailing_trivia = strip_trailing_trivia(seg_nodes)
+            if not core:
+                emit_nodes(depth, trailing_trivia)
+            else:
+                emit_nodes(depth, core)
+                if has_sep:
+                    push_raw_token(depth, sep, None)
+                emit_nodes(depth, trailing_trivia)
+                flush_line()
+
+    def emit_nodes(depth: int, ns: list[tuple[Any, ...]]) -> None:
+        i = 0
+        while i < len(ns):
+            n = ns[i]
+            if n[0] == "blank":
+                emit_blank()
+                i += 1
+            elif n[0] == "comment":
+                emit_comment(depth, n[1], n[2])
+                i += 1
+            elif n[0] == "group":
+                rendered = inline_nodes([n], 72)
+                if rendered is not None:
+                    push_inline_group(depth, n[1], n[2], rendered)
+                else:
+                    emit_group_multi(depth, n[1], n[2], n[3])
+                i += 1
+            else:
+                t = n[1]
+                if t == ";":
+                    push_raw_token(depth, ";", None)
+                    if i + 1 < len(ns) and ns[i + 1][0] == "comment" and ns[i + 1][2]:
+                        emit_comment(depth, ns[i + 1][1], True)
+                        i += 2
+                    else:
+                        flush_line()
+                        i += 1
+                else:
+                    push_raw_token(depth, t, next_atom_after(ns, i + 1))
+                    i += 1
+
+    top_segs = split_segments(";", tree)
+    emit_separated_segments(0, ";", top_segs)
+    flush_line()
+    out = "\n".join(lines) + "\n"
+
+    if not _same_syntax(original, Parser(lex(out)).parse_program()):
+        raise SyntaxErr("formatting changed the parsed program")
+    return out
+
+
 def run(
     src: str,
     globals_env: dict[str, Expr] | None = None,
@@ -1202,7 +2176,22 @@ def run(
     sandbox: bool = False,
     budget: Budget | None = None,
     check_only: bool = False,
+    tabs: bool = False,
 ) -> Expr | None:
+    if tabs:
+        # Use the very same layout grammar as the Lean executable.
+        from newfoundjson import from_tabs, NewfoundJSONError
+        try:
+            if globals_env and "Flatten" in globals_env:
+                # Tell the layout reader that the host shadows the special form.
+                # Discard the declaration before the prototype resolves names.
+                src = from_tabs("Flatten := null;\n" + src).partition(";")[2].lstrip()
+            else:
+                src = from_tabs(src)
+        except FileNotFoundError as exc:
+            raise SyntaxErr("tab syntax needs the native reader; run ./native/build.sh") from exc
+        except NewfoundJSONError as exc:
+            raise SyntaxErr(str(exc)) from exc
     active_budget = budget if budget is not None else (Budget() if sandbox else None)
     try:
         return _run(src, globals_env, sandbox, active_budget, check_only)
@@ -1213,10 +2202,34 @@ def run(
         raise EvalErr("arithmetic result out of range") from exc
 
 
+def _eval_root(expr: Expr, env: dict[str, Expr], budget: Budget | None) -> Expr:
+    """Apply the optional one-layer flatten exactly once, outside eval_expr."""
+    if not _is_flatten(expr, env):
+        return eval_expr(expr, env, budget)
+    if budget is not None:
+        budget.tick()
+    rows = eval_expr(expr.arg, env, budget, 1)
+    if not isinstance(rows, Array):
+        raise EvalErr("Flatten expects an array of arrays")
+    if budget is not None:
+        budget.tick(len(rows.items))
+    size = 0
+    for row in rows.items:
+        if not isinstance(row, Array):
+            raise EvalErr("Flatten expects an array of arrays")
+        size += len(row.items)
+    if budget is not None:
+        # Charge all new slots before allocating the output spine.
+        budget.tick(size)
+        budget.alloc(size + 1)
+    return Array(tuple(item for row in rows.items for item in row.items))
+
+
 def _run(
     src: str, globals_env: dict[str, Expr] | None, sandbox: bool,
     budget: Budget | None, check_only: bool,
 ) -> Expr | None:
+    _check_input_size(src, budget)
     tokens = lex(src, max_tokens=budget.max_tokens if budget else None)
     precheck_tokens(
         tokens,
@@ -1228,22 +2241,22 @@ def _run(
     # only after its entire right-hand side has passed the checks.
     definitions = dict(globals_env or {})
     checker = _PurityChecker(definitions)
-    for name, rhs, tok_slice in prog.defs:
+    for name, rhs, _ in prog.defs:
         if name in definitions:
             raise StratErr(f"duplicate definition '{name}'")
-        check_stratified(tok_slice, definitions)
+        _check_root(rhs, definitions)
         checker.infer(rhs)
         definitions[name] = rhs
 
-    check_stratified(prog.expr_tokens, definitions)
+    _check_root(prog.expr, definitions)
     checker.infer(prog.expr)
     if check_only:
         return None
 
     genv = dict(globals_env or {})
     for name, rhs, _ in prog.defs:
-        genv[name] = eval_expr(rhs, genv, budget)
-    res = eval_expr(prog.expr, genv, budget)
+        genv[name] = _eval_root(rhs, genv, budget)
+    res = _eval_root(prog.expr, genv, budget)
     if budget is not None:
         check_output_size(res, budget.max_output_nodes)
     return res
@@ -1254,30 +2267,31 @@ def run_self_tests() -> None:
     assert fmt(run('{"a": [-1], "b": [true, null, "ok"]}')) == '{"a": [-1], "b": [true, null, "ok"]}'
     assert fmt(run("(2 + 3) * 4 - 2-1")) == "17"
     assert fmt(run("""
-        TWO   = {$f: {$x: <$f> <$f> $x}};
-        THREE = {$f: {$x: <$f> <$f> <$f> $x}};
-        INC   = {x: x + 1};
+        TWO   := {$f: {$x: <$f> <$f> $x}};
+        THREE := {$f: {$x: <$f> <$f> <$f> $x}};
+        INC   := {x: x + 1};
         <<<THREE> TWO> INC> 0
     """)) == "8"
 
     # 2. Multi-environment config overlay in sandbox mode
     overlay_src = """
-        BASE_SVC = {
+        BASE_SVC := {
           "replicas": 1,
           "net": {"host": "0.0.0.0", "port": 8080, "tls": false},
           "features": {"canary": false, "rate_limit": 100}
         };
-        ENV_OVERLAY = {
+        ENV_OVERLAY := {
           "prod": {"replicas": 6, "net": {"port": 443, "tls": true}},
           env:    {"replicas": 1}
         };
-        SERVICES = [{"name": "gateway"}, {"name": "worker", "features": {"canary": true}}];
-        RENDER = {[env, svc]:
-          <{m: m <Merge> {
+        SERVICES := [{"name": "gateway"}, {"name": "worker", "features": {"canary": true}}];
+        RENDER := {[env, svc]:
+          m := BASE_SVC <Merge> svc <Merge> (<ENV_OVERLAY> env);
+          m <Merge> {
             "env": env,
             "secure": <<m> "net"> "tls" <And> (<<m> "net"> "port" == 443 <Or> <<m> "net"> "port" == 8443),
-            "features": {"rate_limit": <If> [env == "prod" <And> <Not> (<<m> "features"> "canary"), 5000, 250]}
-          }}> (BASE_SVC <Merge> svc <Merge> (<ENV_OVERLAY> env))
+            "features": {"rate_limit": if env == "prod" <And> <Not> <<m> "features"> "canary" (5000) else (250)}
+          }
         };
         <<Map> {s: <RENDER> ["prod", s]}> SERVICES
     """
@@ -1300,6 +2314,7 @@ def run_self_tests() -> None:
     expect(EvalErr, "<<{$f: {z: <$f> {y: y}}}> {x: x}> null")  # indirect leak caught by runtime backstop
     expect(SandboxErr, "{$f: {$x: <$f> $x}}", sandbox=True)
     expect(SandboxErr, "[" * 100 + "1" + "]" * 100, sandbox=True)
+    expect(SandboxErr, '"' + "a" * 70_000 + '"', sandbox=True)
 
     dup_bomb = "1"
     for i in range(16):
@@ -1321,13 +2336,15 @@ def run_self_tests() -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="NewfoundJSON",
-        description="NF-stratified JSON superset with Cantorian data variables and sandbox mode.",
+        description="NF-stratified JSON superset with finitary data variables and sandbox mode.",
     )
     ap.add_argument("file", nargs="?", help="Input file (reads stdin if omitted and -e is not set)")
     ap.add_argument("-e", "--expr", help="Evaluate expression directly from the command line")
     ap.add_argument("--sandbox", action="store_true", help="Forbid $-variables and enforce resource budgets")
-    ap.add_argument("--check-only", action="store_true", help="Run parse, stratification, and purity checks without evaluating")
-    ap.add_argument("--pretty", action="store_true", help="Pretty-print pure JSON output")
+    ap.add_argument("--check-only", action="store_true", help="Check scope, stratification and finitary arguments without evaluating")
+    ap.add_argument("--fmt", action="store_true", help="Format ordinary .nfj with four spaces per positive depth")
+    ap.add_argument("--tabs", action="store_true", help="Use the native tab reader (automatic for .nfjt files)")
+    ap.add_argument("--pretty", action="store_true", help="Pretty-print finitary JSON output")
     ap.add_argument("--max-steps", type=int, default=5_000, help="Step budget in --sandbox mode (default: 5000)")
     ap.add_argument("--max-output", type=int, default=2_000, help="Output node budget in --sandbox mode (default: 2000)")
     ap.add_argument("--self-test", action="store_true", help="Run built-in test suite and exit")
@@ -1349,7 +2366,13 @@ def main(argv: list[str] | None = None) -> int:
         budget = None
         if args.sandbox:
             budget = Budget(max_steps=args.max_steps, max_output_nodes=args.max_output)
-        res = run(src, sandbox=args.sandbox, budget=budget, check_only=args.check_only)
+        tabs = args.tabs or (args.expr is None and bool(args.file and args.file.endswith(".nfjt")))
+        if args.fmt:
+            if tabs or args.check_only or args.pretty:
+                raise SyntaxErr("--fmt cannot be combined with --tabs, .nfjt, --check-only, or --pretty")
+            sys.stdout.write(format_nfj(src, budget=budget))
+            return 0
+        res = run(src, sandbox=args.sandbox, budget=budget, check_only=args.check_only, tabs=tabs)
         if args.check_only:
             print("OK")
         else:

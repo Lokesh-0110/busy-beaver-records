@@ -1,5 +1,6 @@
 import Parser
 import Purity
+import FlattenRun
 namespace Native
 open Bridge NewfoundJSON.Language
 
@@ -9,14 +10,14 @@ def evalText (src : String) : Except String E :=
   | .ok (ds,t) =>
     match Purity.check ds t with
     | .error msg => .error msg
-    | .ok () => run ds t
+    | .ok () => Flatten.run ds t
 
-/-- The parser and the static purity pass need no correctness hypotheses
+/-- The parser and the static check for finitary arguments need no correctness hypotheses
     for the executable soundness result at the syntax-tree boundary. -/
 theorem evalText_sound {src v} (h : evalText src = .ok v) :
     ∃ ds t, Text.parse src = .ok (ds,t) ∧ Purity.check ds t = .ok () ∧
-      accepts noNames ds t = true ∧ Exec emptyDefs ds t v ∧
-      Steps (erase nilEnv (expand emptyDefs ds t)) (erase nilEnv v) ∧
+      accepts noNames ds t = true ∧ Flatten.placed ds t = true ∧
+      Flatten.Semantics ds t v ∧
       Terminates (erase nilEnv v) := by
   unfold evalText at h
   split at h
@@ -25,7 +26,7 @@ theorem evalText_sound {src v} (h : evalText src = .ok v) :
     split at h
     · contradiction
     · rename_i hc
-      exact ⟨ds,t,hp,hc,run_sound h⟩
+      exact ⟨ds,t,hp,hc,Flatten.run_sound h⟩
 
 #print axioms evalText_sound
 
@@ -97,6 +98,8 @@ def render (e : E) (pretty : Bool := false) (d : Nat := 0) (tail : Bool := false
     else
       let l := render x false 0 false (buf ++ "<" ++ op ++ "> [")
       (render y false 0 false (l ++ ", ")) ++ "]"
+  | .ap (.lam (.lo "") _) (.obj (.cell (some "") x .nil)) =>
+    (render x false 0 false (buf ++ "{")) ++ "}"
   | .ap f a =>
     let s := render f false 0 false (buf ++ "<")
     render a false 0 false (s ++ "> ")
@@ -110,48 +113,3 @@ def process (src : String) (checkOnly pretty : Bool) : Except String String := d
   let v ← evalText src
   return render v (pretty && pureJSON v)
 end Native
-
-def report (src : String) (checkOnly pretty : Bool) : IO UInt32 := do
-  match Native.process src checkOnly pretty with
-  | .ok s => IO.println s; return 0
-  | .error msg => IO.eprintln ("NewfoundJSON: " ++ msg); return 1
-
-def usage := "NewfoundJSON (native)\nnfj [--pretty | --check-only] [file | -e expression | --batch]\nWithout a file, reads stdin. Batch reads one program per line."
-
-def main (args : List String) : IO UInt32 := do
-  try
-    let mut flags := args
-    let mut pretty := false
-    let mut checkOnly := false
-    repeat
-      match flags with
-      | "--pretty"::xs => pretty := true; flags := xs
-      | "--check-only"::xs => checkOnly := true; flags := xs
-      | _ => break
-    match flags with
-    | ["--help"] | ["-h"] => IO.println usage; return 0
-    | ["--batch"] =>
-      let stream ← IO.getStdin
-      repeat
-        let line ← stream.getLine
-        if line.isEmpty then break
-        let status ← report line checkOnly pretty
-        (← IO.getStdout).flush
-        if status != 0 then return status
-      return 0
-    | ["-e",src] | ["--expr",src] => report src checkOnly pretty
-    | [] | ["-"] =>
-      let stream ← IO.getStdin
-      let mut input := ""
-      repeat
-        let line ← stream.getLine
-        if line.isEmpty then break
-        input := input ++ line
-      report input checkOnly pretty
-    | [path] =>
-      if path.startsWith "-" then IO.eprintln usage; return 2
-      report (← IO.FS.readFile path) checkOnly pretty
-    | _ => IO.eprintln usage; return 2
-  catch err =>
-    IO.eprintln (toString err)
-    return 1
