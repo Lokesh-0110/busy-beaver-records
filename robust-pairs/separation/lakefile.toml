@@ -1,0 +1,10 @@
+name = "separation"
+version = "1.0.0"
+defaultTargets = ["Separation"]
+
+[[require]]
+name = "robust"
+path = "../lean"
+
+[[lean_lib]]
+name = "Separation"

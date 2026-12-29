@@ -2,7 +2,7 @@
 
 **R. Gutin** · Research draft · 29 December 2026
 
-[Proofs for polynomial-time degrees](Degrees.md) · [Proofs for elementary growth](Growth.md) · [Collected PDF](FromCutsToDegrees.pdf) · [Lean formalisation](lean/README.md)
+[Proofs for polynomial-time degrees](Degrees.md) · [Proofs for elementary growth](Growth.md) · [Collected PDF](FromCutsToDegrees.pdf) · [Lean formalisation](lean/README.md) · [Polynomial and elementary degrees are not isomorphic](separation/README.md)
 
 Suppose I can tell you how to write down a number. Can I tell you how to write down **every smaller number**?
 
