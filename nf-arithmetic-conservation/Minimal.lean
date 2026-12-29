@@ -1,0 +1,23 @@
+module
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Analysis.Real.OfDigits
+public import Mathlib.Computability.PartrecCode
+public import Mathlib.Computability.Primrec.List
+public import Mathlib.Computability.TuringDegree
+public import Mathlib.Data.Rat.Encodable
+public import Mathlib.Data.Set.Countable
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.NumberTheory.Real.Irrational
+public import Mathlib.Order.Hom.Basic
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Ring
+public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Baire.BaireMeasurable
+public import Mathlib.Topology.Baire.CompleteMetrizable
+public import Mathlib.Topology.Baire.Lemmas
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.Topology.Instances.Nat
