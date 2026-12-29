@@ -1,0 +1,436 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb,geometry,xcolor,fancyhdr,hyperref}
+\geometry{left=25mm,right=25mm,top=23mm,bottom=24mm,headheight=15pt,headsep=9mm}
+\definecolor{ink}{HTML}{172F4A}
+\definecolor{teal}{HTML}{00615B}
+\hypersetup{pdftitle={Rigidity of elementary-time degrees and Turing cocones},pdfauthor={R. Gutin},colorlinks=true,urlcolor=teal,linkcolor=teal}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}R. Gutin\quad / \quad Rigidity and cocones}
+\fancyhead[R]{\small\sffamily\color{teal}29 December 2026}
+\fancyfoot[L]{\small\sffamily\color{ink}Research draft\quad\textbullet\quad Verification scope on page 14}
+\fancyfoot[R]{\sffamily\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{.52em}
+\setlength{\emergencystretch}{2em}\linespread{1.14}\raggedbottom
+\newcommand{\heading}[1]{{\Large\bfseries\sffamily\color{ink}#1\par}\smallskip}
+\newcommand{\sub}[1]{\par\smallskip{\bfseries\sffamily\color{teal}#1}\quad}
+\newcommand{\C}{\mathcal C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\D}{\mathcal D}
+\newcommand{\cc}{\operatorname{cc}}
+\newcommand{\rst}{\mathbin{\upharpoonright}}
+\newcommand{\fin}{\hfill\(\square\)}
+\newcommand{\el}{\mathsf{ELEM}}
+\newcommand{\TT}{\mathrm T}
+\newcommand{\bD}{\mathbf D}
+\newcommand{\bU}{\mathbf U}
+\newcommand{\bA}{\mathbf A}
+\newcommand{\bV}{\mathbf V}
+\newcommand{\bR}{\mathbf R}
+\begin{document}
+{\fontsize{21}{25}\selectfont\bfseries\sffamily\color{ink}Rigidity of elementary-time degrees\\and Turing cocones\par}
+\medskip
+{\large R. Gutin}\hfill{\sffamily\small A proof using finite tests on oracle answers}
+
+\sub{A question about deletion.}
+Remove every Turing degree computing the halting problem. Now do the same for its jump. Can the two remaining orders be isomorphic? Noah Schweber asked in 2018 whether there exist two nonzero degrees giving nonisomorphic orders of this kind [1]. For a degree \(a\), put
+\[
+                 \cc(a)=\{x:a\nleq x\}.
+\]
+The base itself is deleted. The classification below gives a stronger answer.
+
+\sub{Theorem 1.}
+In the ordinary Turing degrees, for arbitrary \(a,b\),
+\[
+             \boxed{\quad\cc(a)\cong\cc(b)\quad\Longleftrightarrow\quad a=b.\quad}
+\]
+Every such order isomorphism fixes each degree. In particular, \(\cc(\mathbf 0')\) and \(\cc(\mathbf 0'')\) are nonisomorphic. We also give a paper argument for the same conclusions in the elementary-time Turing degrees of all binary languages.
+
+\sub{Theorem 2 (paper argument).}
+Every order automorphism of \(\D_{\el}\) is the identity. More generally, two principal upper cones of this order are isomorphic only if their bases coincide, and each cone is rigid. These assertions also hold for the clocks specified on page 2.
+
+The two problems present different obstacles. On a cocone we may lose a join, even though both operands survive deletion. In elementary time an algorithm can afford any fixed number of exponentials, but a decoding procedure that iterates an exponential once per input bit may leave the class.
+
+\sub{One test.}
+Suppose two candidate signals \(U,V\) disagree at position \(j\). A procedure that returns \(V\) when a predicate is true and \(U\) otherwise exposes one truth value at position \(j\). We construct three such tests. They recognise label zero, consecutive labels, and the value of a given language at a label. To read bit \(i\), search for a chain of \(i+1\) labels. Every link is tested independently. The computational depth of the simulations stays fixed.
+
+The appendix gives a short alternative for ordinary Turing degrees. Pages 13--14 give a Muchnik corollary and explain the Lean proof.
+
+The proof uses column coding and category arguments from [2--8]. It does not require the Slaman--Woodin coding theorem or a classification of clocks.
+
+\vfill
+{\small\itshape Developed with AI assistance. Lean verifies the ordinary Turing cocone theorem, including countably many deletions. The elementary-time formalisation is partial. No claim of priority is made.}
+\newpage
+\heading{1\quad A common setting}
+
+Let \(\C=2^{\N}\), identifying a binary language with its characteristic sequence in length-lexicographic order, indexed from zero. Use \(+\) for coordinatewise XOR and \(\oplus\) for a tagged join. We allow either of the following two conventions on each side of a proposed isomorphism.
+\begin{itemize}
+\setlength\itemsep{1pt}
+\item Ordinary Turing reducibility.
+\item Deterministic oracle time \(O(g^k(n)+1)\) for some fixed iterate of a strictly increasing time-constructible \(g\) with \(g(n)\ge(n+2)^2\) and \(2^n\le g^r(n)\) for a fixed \(r\). Here \(n\) is word length. Query writing costs time.
+\end{itemize}
+The clock \(g(n)=2^{(n+2)^2}\) gives elementary time. In the bounded case impose an explicit timeout with a default bit and list countably many total continuous programs. Any fixed composition, polynomial overhead and any fixed stack of exponentials applied to a permitted bound stay within the class. In particular, we can switch between a position \(j\), a word of length \(O(\log(j+2))\) and a unary string of length \(j\) within the class.
+
+In either convention, allow a fixed base oracle \(A\) for free, so \(X\preceq Y\) means that \(X\) reduces to \(A\oplus Y\) in the chosen sense. The degree of \(X\) for this preorder is identified with the degree of \(A\oplus X\) inside the upper cone of \(A\).
+
+On the source and target sides write \(s(X)\) and \(t(X)\) for these degrees, respectively. The two sides may use different base oracles. Retain on each side the downward closed suborder obtained by deleting at most countably many principal upper cones with bases strictly above its bottom. Write \(S,T\) for the retained orders. We say a real is admitted on a side if its degree is retained there.
+
+\sub{Main assertion.}
+For every order isomorphism \(\pi:S\to T\), the admitted reals are the same on both sides and
+\[
+                      \pi(s(X))=t(X)
+            \qquad\text{for every admitted }X.                     \tag{1}
+\]
+All degrees have representatives. A join of retained degrees exists in the retained order precisely when it has a retained upper bound. It then agrees with the ambient join. Common lower bounds of retained degrees are automatically retained.
+
+\sub{Notation for genericity.}
+A box is a nonempty finite product of cylinders. A property holds generically in a box if it holds on a comeager subset of that box. Borel relations have the Baire property. A countable Borel cover of a comeager set therefore has a member comeager in a smaller box. We use Kuratowski--Ulam for sections. Fixed-base computations have Borel graphs, including the totality condition for partial programs.
+
+\sub{How to read the argument.} Lemma 3 turns an arbitrary order isomorphism into Borel maps on actual languages. Pages 6--9 use those maps to construct finite tests. Page 10 turns them into a single computation and removes the auxiliary oracles. The final step uses the inverse isomorphism only after proving that its argument is in its domain.
+\newpage
+\heading{2\quad Removing auxiliary oracles}
+
+We record two facts for either side. Free base oracles are implicit.
+
+\sub{Lemma 1.}
+If \(Z\preceq X\oplus P\) for nonmeagerly many \(P\), or for a set of \(P\)'s of positive fair-coin measure, then \(Z\preceq X\).
+
+\sub{Category.}
+One program works generically in a cylinder. In the clocked case the success set is closed. Fill the cylinder with a finite-support oracle. In the ordinary case, for each bit search all finite extensions of the cylinder prefix for a convergent computation using \(X\) and the base. A witness exists, and a wrong value would persist on an open set meeting the success set.
+
+\sub{Measure.}
+Some program has a positive-measure success set. There is a cylinder on which its conditional probability of success exceeds \(1/2\), by approximation by clopen sets. Hard-code its prefix. In the ordinary case enumerate the open events for convergence to each answer at the requested bit. Wait for the conditional measure of one event to exceed \(1/2\), using finite unions of cylinders for lower bounds. The correct answer wins.
+
+In the clocked case, if the time bound is \(p(n)\), all queried words have length at most \(p(n)\), up to a fixed change of encoding. Enumerate every assignment to these oracle positions compatible with the chosen cylinder and take the majority. Even \(2^{2^{p(n)+1}}\) simulations with polynomial bookkeeping per assignment fit after a fixed increase of the clock iterate. \fin
+
+It follows that for admitted \(X\), adjoining a generic or almost every random real preserves admission. Apply the contrapositive to each deleted base. The same is true for finitely many independent auxiliary reals, by packing or by iteration.
+
+\sub{Lemma 2.}
+For fixed \(Z\) and generic \(P,Q\) the ambient degrees of \(Z\oplus P\) and \(Z\oplus Q\) have meet the degree of \(Z\).
+
+For each pair of programs consider equality of their total outputs from these two inputs. Except on a meager set, if equality holds then it holds generically on a box containing the pair. On that box a single output occurs generically. Indeed, generic first-coordinate sections have comeager second-coordinate sections, and any two such sections intersect. Discard the exceptional pairs in each of the countably many boxes. Lemma 1 removes the first auxiliary oracle from this common output. The reverse inequality is immediate. \fin
+
+These meet statements are Borel in the data. Enumerate outputs of programs total on the first input, test reducibility to the second, and ask whether one common output dominates every other. Selecting the first such witness, with a default if none exists, also gives a Borel representative of the meet whenever it exists.
+\newpage
+\heading{3\quad A Borel lift in spite of missing joins}
+
+\sub{Lemma 3.}
+There are Borel maps \(F,I:\C\to\C\) representing \(\pi,\pi^{-1}\) on their respective admitted reals. Thus \(t(F(X))=\pi(s(X))\) and \(s(I(U))=\pi^{-1}(t(U))\) wherever the right sides are defined.
+
+We adapt [4]. As in [8], the guesses need only cover generic inputs. Selection from a nonmeager fibre will give a representative at \emph{every} admitted input.
+
+\sub{Guessing an image.}
+Pack columns at words \(1^i0w\). In the target choose an admitted array \(R\) with
+\[
+                         t(R_i)\nleq t(R_{-i})
+                       \qquad\text{for all } i,
+\]
+where \(R_{-i}\) blanks out column \(i\). This holds generically. For fixed other columns only countably many \(i\)-th columns are reducible to them, so use Kuratowski--Ulam and Lemma 1 for admission. Let \(B,B_i,B_{-i}\) represent the preimages of these three kinds of degrees.
+
+For generic \(X\), the join \(s(B\oplus X)\) is admitted and \(s(B_i)\nleq s(B_{-i}\oplus X)\) for every \(i\), by Lemma 1. Take any \(Y\) representing \(\pi(s(X))\). Since the first join exists, \(t(R\oplus Y)\) is admitted. Let \(M(R,Y)\) keep just the columns with \(Y(i)=1\), replacing all others by zero. Then
+\[
+              t(R_i)\le t(M(R,Y))\quad\Longleftrightarrow\quad Y(i)=1 .
+\]
+For a zero bit, the mask is computable from \(R_{-i}\oplus Y\), and the asserted nonreduction transfers by \(\pi\). For a one bit, project the column. These operations have polynomial cost with this packing.
+
+The preimage of the mask is below \(s(B\oplus X)\). Consequently, for generic \(X\), every such \(Y\) is among the Borel guesses
+\[
+ f_e(X)(i)={\bf1}\{s(B_i)\le s(\Phi_e(B\oplus X))\}.
+\]
+Use a default output if the source program is not total. One index describes the entire mask preimage.
+
+\sub{Guessing a list.}
+For a generic source list \(U=(g_0,h_0,g_1,h_1,\ldots)\), pack \(D=(g_i+h_i)_i\) and \(E=(h_i)_i\). Then
+\[
+                   s(g_i\oplus D)\wedge s(E)=s(h_i).
+\]
+Indeed \(g_i\oplus D\) is equivalent to \(h_i\oplus D\). The change of coordinates from \(U\) to \((D,E)\) is a homeomorphism. Apply Lemma 2 with \(h_i\) fixed and the independent residual coordinates \(D,E_{-i}\), then take sections. The array packing uses the free positions \(1^i0w\) only. Enumerating those free positions in length-lexicographic order gives a homeomorphism with ordinary real space. Ranking and unranking have polynomial cost since just one word is skipped at each length.
+\newpage
+\heading{4\quad Comparing two lists}
+
+The whole packed input list is admitted generically, so every join just used is admitted. Apply the same calculation to the shifted list \((h_0,g_1,h_1,g_2,\ldots)\). Dropping an entry is open and continuous. Guess the images of \(g_0\) and the four packed arrays by the preceding countable family. For arrays, apply the guesses to their generic reindexings. Iterate joins and the Borel meet selector. We obtain countably many Borel list maps such that, for generic \(U\), one map is correct in degree at every entry.
+
+\sub{Comparison on a countable label set.}
+Take any countable set \(K\) of admitted source reals containing the zero real, with the discrete topology. Given \(z\in K^{\N}\), translate both entries of row \(i\) by \(z_i\) using XOR to form a list \(V\). The map \((U,z)\mapsto(V,z)\) is a homeomorphism. For rows \(p,q\) let \(L_s(p,q)\) denote the meet of \(s(p_0\oplus q_0)\) and \(s(p_1\oplus q_1)\). Use \(L_t\) on the target side.
+
+Generically \(L_s(U_i,V_i)=s(z_i)\) for all \(i\). Each join is the degree of the corresponding entry joined with \(z_i\), so this follows on each label slice by Lemmas 1 and 2. Only the individual rows with their own labels need be admitted.
+
+For two candidate maps \(P,Q\), test at every row that \(L_t(P(U)_i,Q(V)_i)=\pi(s(z_i))\) and that for \(z_i=0\) the two output rows agree coordinatewise in degree. Require the meets to exist. These tests are Borel since \(K\) is discrete. Some pair passes generically on an open rectangle. Choose an unrestricted row \(j\) and a basic list box \(O\) in this rectangle leaving row \(j\) free. On the slice \(z_j=X\) translate row \(j\) of \(U\) by \(X\), denoting the new list by \(T_X U\), and change \(z_j\) to zero. This homeomorphism to the zero slice preserves \(V\). Compare the two tests, then drop the other labels by Kuratowski--Ulam. For every \(X\in K\),
+\[
+               L_t(P(U)_j,P(T_XU)_j)=\pi(s(X))
+                     \quad\text{generically in }U\in O.            \tag{2}
+\]
+One triple \((P,j,O)\) works for all admitted \(X\). Otherwise choose a counterexample per triple and take those reals together with zero for \(K\), contradicting (2).
+
+\sub{Selection.}
+Use the Borel meet selector for the left side of (2). For each admitted \(X\), its values lie generically in one countable degree. Some single real is thus its generic value on a smaller basic box. Choose the first subbox where each output bit is generically constant, and read off the bits, using a default if necessary. These tests are Borel in \(X\) by the category quantifier theorem. Indeed, nonmeagerness of a section in a given box is Borel by induction from open sets, using countable unions and, for complements, meagerness on some smaller box. This gives \(F\). Reverse the roles for \(I\). \fin
+\newpage
+\heading{5\quad Finding labels without knowing the encoding}
+
+Choose a dense \(G_\delta\) set \(C\) of admitted target reals on which \(I\) is relatively continuous. This is possible by Lemma 1 and Borel measurability. Every fibre of \(I\) on \(C\) is countable, since \(I(U)=I(V)\) implies \(t(U)=t(V)\).
+
+Use an auxiliary fair-coin real \(H\) to give every finite binary string \(p\) an independent integer label \(\lambda_H(p)\). Reserve \(|p|\) separate bits for it and count initial ones up to the first zero, capped at \(|p|\). For \(i<|p|\), the probability of label \(i\) is \(2^{-i-1}\). The bits are addressed by a fixed injection of \((p,j)\), \(j<|p|\), into words of length \(O(|p|+1)\).
+
+\sub{Lemma 4.}
+For almost every \(H\), in every cylinder \(B\) with prefix length \(c\) and for all sufficiently large \(i\), there are \(U,V\in B\cap C\) such that
+\begin{enumerate}
+\setlength\itemsep{2pt}
+\item \(U,V\) differ at some \(j<c+2i+3\).
+\item Writing \(\ell\) for the first position where \(I(U)\) and \(I(V)\) differ, every integer \(0,\ldots,i\) occurs as \(\lambda_H(I(W)\rst\ell)\) for some \(W\in B\cap C\).
+\end{enumerate}
+These finite conditions persist on a nonempty relatively open box of the indicated variables in \(B\cap C\).
+
+\sub{Proof.}
+Fix \(B\) and \(i\). Before choosing \(H\), take one point of \(C\) in each of the \(2^{2i+3}\) subcylinders of \(B\) of length \(c+2i+3\). Choose their \(I\)-images distinct. At each stage only finitely many countable fibres are excluded, and \(C\) is comeager in the subcylinder.
+
+Let \(m\) be the least length at which the prefixes of these images are all distinct. There are two images agreeing through the first \(\ell=m-1\) bits and splitting at position \(\ell\). Take their preimages as \(U,V\). They lie in different subcylinders, so the desired \(j\) exists. Each prefix at level \(\ell\) has at most two children. Hence there are at least \(2^{2i+2}\) different prefixes at level \(\ell\), and \(\ell\ge 2i+2\).
+
+The probability that some required label is absent is at most
+\[
+            (i+1)(1-2^{-i-1})^{2^{2i+2}}
+                   \le (i+1)\exp(-2^{i+1}).
+\]
+Sum over \(i\) and take a countable intersection over \(B\). Relative continuity gives persistence. \fin
+
+The bound is on \(j\), the position we will inspect. There is no bound on \(\ell\), the position used to define the experiment. The proof never searches for \(m\) or \(\ell\) in the target computation.
+\newpage
+\heading{6\quad A switch with four independent inputs}
+
+Fix an admitted source real \(X\) and an \(H\) as on page 6 such that \(s(X\oplus H)\) is admitted. Almost every \(H\) works. We want to compute \(X\) on the target side.
+
+For four source reals \(\bA=(A_1,A_2,A_3,A_4)\) with \(A_1\ne A_2\), let \(\ell\) be their first difference in the first two slots. Put
+\[
+             p=\lambda_H(A_3\rst\ell),\qquad
+             q=\lambda_H(A_4\rst\ell).
+\]
+Let \(b\) range over the three predicates
+\[
+                      p=0,\qquad q=p+1,\qquad X(p)=1 .
+\]
+Define \(W_b(\bA)\) to be \(A_1+A_2\) if the test passes and the zero real otherwise. Set it to zero when \(A_1=A_2\). Output bit \(j\) needs only the first \(j+1\) bits of each input. Indeed, if the first two prefixes agree, this bit is zero. Otherwise \(\ell\le j\) is known.
+
+\sub{Lemma 5.}
+There are a target cylinder \(B\), a source box for \(L,D_1,\ldots,D_4\), and three fixed target programs using
+\[
+              F(X), F(H), F(L), F(D_1),\ldots,F(D_4)                \tag{3}
+\]
+as auxiliaries. For generic \(L,\bD\) in the source box and generic \(\bU\in B^4\) the programs output \(U_2\) if their respective tests on \(A_i=I(U_i)\) pass, and \(U_1\) otherwise. If \(A_1=A_2\), take the first output \(U_1\).
+
+As in [6], we check all links simultaneously. The same cylinder in all four slots is essential. Uniformising directly on four variables might force \(I(U_1),I(U_2)\) to differ at an early bit.
+
+\sub{First step of the proof.}
+Encode \(A\) by a real \(E(A)\) whose entry at \((j,p)\), \(|p|=j+1\), is the indicator of \(A\rst(j+1)=p\). Put unused bits at zero. Use distinct addresses of length \(O(j+1)\) whose numerical indices are at least \(j\), with simple parsing, for example \(1^j0p\). Over the two-element field put
+\[
+ M_b(\bD)(j)=
+ \sum_{p_1,\ldots,p_4\in 2^{j+1}}
+              w_{b,j}(p_1,\ldots,p_4)
+                 \prod_{r=1}^4 D_r(j,p_r),
+\]
+where \(w_{b,j}\) is the bit just described on four prefixes. This is multilinear and takes the value \(W_b(\bA)\) on the four codes. It is computable in the source class from \(\bD,X,H\). There are \(2^{4(j+1)}\) terms, each taking polynomial time in \(j+1\). This is elementary in word length, even for binary indices.
+\newpage
+\heading{7\quad Transporting the switch through the order}
+
+For one target variable \(U\) and source variables \(L,\bD\), choose a box and fixed target reductions giving, generically there,
+\begin{align*}
+ U&=\Phi(F(L),F(L+I(U))),&
+ F(L+I(U))&=\Psi(F(L),U),\\
+ F(L+M_b(\bD))&=\alpha_b(F(L),F(\bD),F(X),F(H)),\\
+ F(L)&=\beta_b(F(L+M_b(\bD)),F(\bD),F(X),F(H)).
+\end{align*}
+Here \(F(\bD)\) means the four separate values. For the first line, \(L\) and \(L+I(U)\) together recover \(I(U)\). In the other lines one can add or cancel \(M_b\). All required source joins exist generically, by Lemma 1 applied to \(I(U)\) for fixed admitted \(U\), and to \(X\oplus H\). Use sections and preservation of existing joins. The program equalities are Borel, so uniformise all of them together.
+
+Choose \(k\) past the initial box constraints on \(L,\bD\). Let \(E_k\) be \(E\) with all rows \(j<k\) zeroed. Shrink the box to obtain, still with a \emph{single} variable \(U\), fixed reductions
+\[
+             F(D_r+E_k(I(U)))=\Gamma_r(F(D_r),U)
+                          \qquad (1\le r\le4)
+\]
+generically for all four \(r\), using the same reasoning. Shrink further to a cylinder \(B\) on which \(I(U)\rst k\) is constant for \(U\in C\cap B\). Relative continuity gives such a cylinder. On replacing \(U\) by four separate variables in \(B\), each required unary equality holds generically by projection.
+
+For fixed \(\bU\), write \(e_r=E_k(I(U_r))\). Form the 16 corners \(\bD^\epsilon=(D_r+\epsilon_r e_r)_{r=1}^4\). Their images are now available. Multilinearity gives
+\[
+        \sum_{\epsilon\in\{0,1\}^4}M_b(\bD^\epsilon)
+                  = M_b(e_1,e_2,e_3,e_4)=W_b(\bA)
+\]
+for \(\bU\in(C\cap B)^4\). Each term missing any \(e_r\) cancels. Compare the finite differences in [7]. Below \(k\) both sides vanish.
+
+Pair the corners in a fixed order. Starting from \(F(L')=F(L)\), for a pair \(P,Q\) use \(\alpha_b\) at \((L',P)\), then \(\beta_b\) at \((L'',Q)\), where
+\[
+                  L''=L'+M_b(P)+M_b(Q).
+\]
+The intermediate value is \(F(L'+M_b(P))=F(L''+M_b(Q))\). Thus the two calls produce \(F(L'')\). Continue with \(L'=L''\). Eight pairs give \(F(L+W_b(\bA))\).
+\newpage
+\heading{8\quad Why the simulation works}
+
+\sub{Genericity under changes of arguments.}
+For fixed \(\bU\) each call in a pair uses a change of variables of the form
+\[
+                  (L,\bD)\longmapsto (L+R(\bD),\bD^\epsilon)
+\]
+where \(R\) is a sum of completed pairs. It is continuous and zero in positions below \(k\), because the two corners in each pair agree in every row below \(k\). This change is a homeomorphism of the \emph{initial} source box. Undo the shifts of \(\bD\) first, then the shift of \(L\). The changes need not preserve later restrictions. Generic validity on the initial box pulls back there and still holds generically in any smaller open box. The reductions \(\Gamma_r\) use only the original unshifted \(D_r\).
+
+Finally apply \(\Phi\) to \(F(L+W_b(\bA))\) and \(F(L+I(U_1))\), using \(\Psi\) to obtain the second argument. When the switch passes and \(A_1\ne A_2\),
+\[
+                       L+W_b(\bA)+I(U_2)=L+I(U_1).
+\]
+Otherwise use \(U_1\) in place of \(U_2\). For generic \(U_1,U_2\) the original \(\Phi\) equality holds generically in \(L\) for each of them. For fixed \(\bU\in(C\cap B)^4\), translation by \(W_b\) preserves the initial \(L\)-cylinder. These section arguments apply simultaneously by Kuratowski--Ulam, since all tests are Borel. This proves Lemma 5. \fin
+
+\sub{Reading a bit.}
+Fix good \(L,\bD\) from Lemma 5. Write \(c\) for the prefix length of \(B\). To find \(X(i)\), search for inputs \(U,V,W_0,\ldots,W_i\in B\) and a position \(j<c+2i+3\) with \(U(j)\ne V(j)\). For each call use \(U,V\) in slots 1 and 2. At position \(j\), read output \(V(j)\) as true and \(U(j)\) as false.
+\begin{itemize}
+\setlength\itemsep{1pt}
+\item Require the zero test on \(W_0\) to be true.
+\item Require the successor test on \(W_r,W_{r+1}\) to be true for every \(r<i\).
+\item Read the membership test on \(W_i\). Return its truth value.
+\end{itemize}
+Use a fresh variable in the unused fourth slot of each unary test. Every call is a projection onto four distinct variable slots. Different calls may share variables. The inverse images of the generic correctness sets under these projections are comeager, so all tests are correct simultaneously on a comeager set of tuples.
+\newpage
+\heading{9\quad Finite search and cancellation}
+
+\sub{Soundness.}
+A finite record of the required convergent answers is an open condition on the inputs, with the auxiliaries fixed. If it holds somewhere, it holds at a generic tuple where all tests are correct. The first test rules out \(I(U)=I(V)\). All tests thus use the same \(\ell\), and the labels start at zero and increase by exactly one. The last answer must be \(X(i)\). This also rules out a false answer at an exceptional tuple.
+
+\sub{Existence.}
+For all sufficiently large \(i\), Lemma 4 gives a pair and witnesses with all these labels. The conditions persist on a relatively open box inside the dense \(G_\delta\) of continuity. Intersect that box with the simultaneous correctness set. There the computations converge. The finitely many smaller bits can be built into the program. Equivalently, the finite search accepts exactly when some valid chain has final answer one.
+
+\sub{Cost.}
+For ordinary Turing reducibility dovetail the finitely specified tests over all tuples of eventually zero reals in the cylinder. Every nonempty open condition above is witnessed by such a tuple. For a clocked target, all switch programs are fixed compositions. They have a common permitted time bound \(p(n)\) for the calls on all \(j<c+2i+3\), where \(n\) is the length of the word at index \(i\). Indeed \(i<2^{n+1}\), so the queried word for \(j\) has length at most \(n+O(1)\). Take a bound also covering the box restrictions.
+
+Test all assignments to the queried ranges of the \(i+O(1)\) variable reals, filling remaining bits with zeros. There are at most
+\[
+                         2^{(i+O(1))\,2^{p(n)+1}}
+\]
+assignments. Even with full scans of the tables and \(O(i+1)\) calls per assignment, this fits in a fixed further iterate. The chain is checked in parallel in the sense of oracle dependence. No switch program takes the previous program's output as its next input.
+
+\sub{Cancelling the extra information.}
+We have proved that for each admitted source \(X\), almost every \(H\), and generic \(L,\bD\) in a nonempty box depending on \(X,H\),
+\[
+              t(X)\le \pi\big(s(X\oplus H\oplus L\oplus\bD)\big).
+\]
+The source join is admitted generically by Lemma 1. Here and below a tuple inside a join means its tagged union. Downward closure first gives \(t(X)\in T\). Only now apply \(\pi^{-1}\). Using a fixed representative of \(\pi^{-1}(t(X))\), remove \(L,\bD\) by the category part of Lemma 1, then \(H\) by the measure part. Thus
+\[
+                       \pi^{-1}(t(X))\le s(X).
+\]
+Repeat with source and target interchanged. Admission coincides and (1) follows. \fin
+\newpage
+\heading{10\quad Consequences and scope}
+
+\sub{Cocones.}
+Take the same reducibility on both sides, no base oracles and one deleted cone on each side. By (1) the two cocones coincide as sets of degrees and the isomorphism fixes every element. Their complements have the same least degree. This proves Theorem 1. In particular \(\cc(\mathbf 0')\) and \(\cc(\mathbf 0'')\) are not isomorphic. See page 13 for countable deletions. A deleted bottom degree gives the empty order.
+
+\sub{Principal cones.}
+With base oracles \(A,B\) and no deletions, (1) says
+\[
+                    \pi([X]\vee[A])=[X]\vee[B].
+\]
+Use \(X=A\) and \(X=B\), remembering that the least degrees correspond. This gives \([A]=[B]\) and then pointwise fixation, proving Theorem 2. The ordinary Turing upper-cone case is already treated in [4].
+
+\sub{Different clocks.}
+For two clocks \(g,h\) from page 2 and no deletions, an isomorphism forces the relative preorders to coincide on all named languages. This implies \(h\le g^k\) for some fixed \(k\). To see it, let \(P\) vary and set \(J_P(w)=P(1^{|w|}0w0^{h(|w|)})\). This is computable in the \(h\)-class from \(P\). Hence one clocked \(g\)-program with its fixed base computes it from \(P\) throughout some cylinder, by Baire category and closedness. At every sufficiently long \(w\) it must query that exact bit of \(P\), since otherwise one could flip it. The query length gives the bound. Interchange the clocks. Thus the two classes agree and the same base argument applies.
+
+\sub{Limitations.}
+The simulations, the search and the majority calculation use exponential closure. They do not establish rigidity of the polynomial-time degrees. Also, the argument uses arbitrary reals, so it does not treat the suborder of decidable languages.
+
+\sub{Sources and precedents.}\par
+{\small
+[1] N. Schweber, \href{https://mathoverflow.net/questions/306570/co-cones-in-the-turing-degrees}{\emph{Co-cones in the Turing degrees}}, MathOverflow, 22 July 2018.
+
+[2] OpenAI, \href{https://github.com/openai/math/tree/main/preprints/Rigidity-of-the-Turing-degrees-September-24-2026}{\emph{Rigidity of the Turing degrees}}, 2026. See also A. Marks, \href{https://math.berkeley.edu/~marks/notes/aut.pdf}{\emph{Rigidity of the Turing degrees (after OpenAI)}}, Lemma 0.2.
+
+[3] B. Kjos-Hanssen, \href{https://arxiv.org/abs/2610.16059}{\emph{Baire measurable functions and automorphisms of the truth-table degrees}}, 2026, especially Lemma 4.4 and Definition 6.1.
+
+[4] B. Kjos-Hanssen, \href{https://github.com/bjoernkjoshanssen/tt-auto}{\emph{Rigidity of the truth-table degrees and of Turing cones}}, especially the \href{https://github.com/bjoernkjoshanssen/tt-auto/blob/main/TT_RIGIDITY.md}{column, list and translation proof}. The adaptation on pages 4--5 uses generic mask independence and selects from a countable fibre.
+
+[5] M. E. Mytilinaios and T. A. Slaman, \href{https://math.berkeley.edu/~slaman/papers/mem_tas.pdf}{\emph{Differences Between Resource Bounded Degree Structures}}, 2003, section 2.1.
+}
+\newpage
+\heading{Appendix\quad A shorter route for Turing cocones}
+
+For Schweber's question, combine pages 2--5 with this alternative to the formalised decoding [2,3]. Both sides now use ordinary Turing reducibility. Fix \(s(X)\in S\). For generic \(G,H\), the join \(s(X\oplus G\oplus H)\) is admitted. Every source degree used below in the decoding lies below this join. Write \(R\) for the left shift on binary sequences.
+
+On a nonempty box of \(G,H\) fix programs satisfying generically
+\begin{align*}
+ F(G+H)&=a(F(G),F(H)), & F(G)&=b(F(G+H),F(H)),\\
+ F(RG+H)&=c(F(G),F(H)), & F(G)&=d(F(RG+H),F(RG+H+G)).
+\end{align*}
+Each follows by a source computation and an existing join. Let \(k\) bound the box prefix lengths. Use these equations simultaneously after all box-preserving translations of \(G,H\) by reals computable from \(X\). There are only countably many.
+
+For \(T,v\le_{\TT} X\) zero in their first \(k+2\) positions, \(F(G+T+v)\) is obtained from \(F(G+T)\) by \(a\) with \(F(H+v)\), then \(b\) with \(F(H)\). Also \(F(G+RT)\) is obtained by \(c\) with \(F(H)\), then \(d\) with \(F(RG+H+G)\). Indeed apply \(d\) at
+\[
+                          (G+RT,\ H+RT+R^2T).
+\]
+All additions here are XOR.
+
+Shrink the \(G\)-cylinder to length at least \(k+2\). Some output bit \(j\) of \(F\) is not generically constant there, since its fibres on admitted inputs are countable. Take a shortest extension \(q_0\) deciding this bit generically, say with value \(b_0\). Its immediate predecessor \(p\) does not decide the bit. By the Baire property there is an extension \(q_1\) of the other child of \(p\) deciding the opposite value generically. Put \(\ell=|p|\). Work generically with \(G\) extending \(q_0\), including the bit decisions for every indicated translate in either cylinder.
+
+Let \(T_m\) be \(R^mX\) prefixed by \(\ell\) zeros. Given \(F(G+T_m)\), test bit \(j\) after adding every finite mask supported on \([\ell+1,|q_1|)\). If \(X(m)=0\), every translate extends \(q_0\). If \(X(m)=1\), some translate extends \(q_1\). Thus an opposite answer occurs exactly for a one. Clear that one if present by adding the singleton mask at \(\ell\), then apply the shift operation above to obtain \(F(G+T_{m+1})\).
+
+The initial value \(F(G+T_0)\) and the finitely many auxiliary images \(F(H+v)\), \(F(H)\) and \(F(RG+H+G)\) all lie below \(\pi(s(X\oplus G\oplus H))\) in target degree. Ordinary Turing computation permits the finite iteration for each \(m\). Thus \(t(X)\) lies below that degree, is admitted, and pulling back and applying Lemma 1 gives \(\pi^{-1}(t(X))\le s(X)\). Reverse the isomorphism to conclude (1). \fin
+\newpage
+\heading{11\quad Countable deletions and Muchnik intervals}
+
+\sub{Theorem 3 (ordinary Turing degrees).}
+For a countable set \(S\) of Turing degrees, put
+\[
+          D_S=\{x:\forall s\in S\ (s\nleq x)\}.
+\]
+Every order isomorphism \(D_S\to D_T\) fixes each degree. One exists exactly when
+\[
+  (\forall s\in S\ \exists t\in T\ t\le s)
+       \quad\text{and}\quad
+  (\forall t\in T\ \exists s\in S\ s\le t).
+\]
+Indeed, pointwise fixation, proved by the ordinary Turing argument, gives \(D_S=D_T\) by surjectivity. The displayed condition says precisely that the two unions of upper cones coincide. If \(a\le b\), for example, deleting at \(a,b\) gives the same order as deleting at \(a\) alone. The empty family leaves the full order. A family containing zero leaves the empty order.
+
+\sub{Corollary.}
+Let \(P,Q\) be countable sets of binary sequences, regarded as mass problems. In the full Muchnik lattice,
+\[
+  \boxed{\quad [0,[P]_{\rm w}]\cong [0,[Q]_{\rm w}]
+                         \quad\Longleftrightarrow\quad P\equiv_{\rm w}Q.\quad}
+\]
+Every such isomorphism fixes each Muchnik degree in its domain. In particular, the order below a singleton determines its Turing degree. The mass problems \emph{inside} the intervals may be uncountable.
+
+\sub{Proof.}
+Recall that \(P\le_{\rm w} Q\) if every member of \(Q\) computes some member of \(P\). Sending \(P\) to the set \(A\) of degrees computing a member of \(P\) identifies the Muchnik degrees with upper sets ordered by reverse inclusion [9]. Every upper set arises this way. The interval below \(A\) consists of upper sets \(W\supseteq A\).
+
+For \(x\notin A\), put \(p_x=A\cup{\uparrow x}\). The formula below singles out precisely these elements in the interval.
+\[
+            \operatorname{Pt}(U)\quad\Longleftrightarrow\quad
+            \exists V\ \forall W\ (W\le U\ \longleftrightarrow\ V\nleq W).
+\]
+For \(U=p_x\) take \(V=\D_{\TT}\setminus{\downarrow x}\). Both sides of the inner equivalence say \(x\in W\). Conversely, put \(W=U\) to find \(x\in U\setminus V\). Then \(x\notin A\) and \(U\le p_x\). Since \(V\nleq p_x\), putting \(W=p_x\) gives \(p_x\le U\).
+
+Now \(p_x\le p_y\) exactly when \(x\le y\). An interval isomorphism therefore induces an isomorphism between the orders outside the two upper sets. Each complement is a \(D_S\) with \(S\) countable. Theorem 3 fixes every point and identifies both upper sets. For an arbitrary \(W\), membership outside \(A\) is recovered from \(W\le p_x\). Hence \(W\) itself is fixed. The converse uses the identity. \fin
+
+Taking \(P=Q=\varnothing\) gives the whole Muchnik lattice, since the empty mass problem represents its top degree. This case already follows from rigidity of the full Turing degrees [2] by the same interpretation.
+\newpage
+\heading{12\quad What the Lean proof checks}
+
+\sub{Ordinary Turing degrees.}
+The companion project proves Theorem 3, its one-cone specialisation, the existence statement in [1] and the Muchnik corollary. Its degree type is the quotient of binary oracles by mutual Turing reducibility on characteristic functions. The isomorphism is an arbitrary order isomorphism. No Borel lift or global automorphism extending it is assumed.
+
+The code adapts the columns and translated lists of [4]. In the list calculation it uses reversible 2-adic addition. It gives all labels the discrete topology and tests only the admitted ones. This replaces the countable diagonal on page 5. A constant representative on a smaller box gives a Borel choice at every surviving degree.
+
+\sub{Recovery.}
+The Lean proof uses the real-variable method of [2] in place of the shift argument on page 12. On a deleted input \(t\) extend the lift by the rational cut of \(t\). Fibres stay countable. The reduction for adding two reals holds generically, since their join generically survives. For a representative \(t\) of a fixed nonzero surviving degree, the four real arguments used for recovery are
+\[
+           u,\quad u-v,\quad v-u+\delta t,\quad v-u+\delta(t-1)
+                 \qquad(\delta\in\mathbb Q).
+\]
+All lie below the surviving join of \(t,u,v\) in degree. Recovery bounds the degree of \(t\) by the image of this join. Hence it belongs to the target, and we can apply the inverse and remove the two generic parameters. Repeating in the other direction gives equality.
+
+\sub{Elementary time.}
+Lean checks the random labels, four-linear interpolation and transport, selection from countably many continuous operators satisfying the local equations generically, and the resulting finite search. It also bounds total work assuming a polynomial cost per table assignment. A finite use obtained by compactness has no effective bound by itself. The formalisation still needs the clocked degree model, its lift and local program realisations, the machine cost analysis and cancellation. Theorem 2 and the mixed-clock assertion remain paper arguments.
+
+\sub{Sources and reuse.}\par
+{\small
+The code reuses OpenAI's \href{https://github.com/openai/math/tree/fd4aeeb2ee4fc729c18d98444fed42fd0529eeeb/lean/OAI/Computability/DegreeRigidity}{DegreeRigidity} and B. Kjos-Hanssen's \href{https://github.com/bjoernkjoshanssen/tt-auto/tree/968b04527849fc6e2e3b055f53733b6c06ae7fdb}{truth-table and cone project} [4]. The following projects by Kjos-Hanssen also supply important precedents.
+
+[6] \href{https://github.com/bjoernkjoshanssen/arithmetical-degrees/tree/168466aa4dbbffc167620188b51259e111555c45}{\emph{Arithmetical degrees}}. Simultaneous tests on 2-adic equations keep quantifier depth fixed. Here the additional requirement is a bounded search in word length.
+
+[7] \href{https://github.com/bjoernkjoshanssen/btt-degrees/tree/974010454e8f4a9ff4919d8acd80add4972b1b1a}{\emph{Bounded truth-table degrees}}. XOR translations and Boolean interpolation.
+
+[8] \href{https://github.com/bjoernkjoshanssen/linear-degrees/tree/b51f16d8f364d36482dbdd4483cf4ff0c12c7a3d}{\emph{Binary linear degrees}}. Generic candidates and comparison of translated lists.
+
+[9] For the upper-set description see \href{https://people.math.wisc.edu/~slempp/papers/poset-dim.pdf#page=8}{Higuchi, Lempp, Raghavan and Stephan, \emph{On the Order Dimension of Locally Countable Partial Orderings}, section 4}. For singleton problems see \href{https://www.math.ru.nl/~terwijn/publications/AUplain.pdf#page=3}{Sorbi and Terwijn, \emph{Intuitionistic Logic and Muchnik Degrees}, section 1.1}.
+}
+\end{document}

@@ -1,0 +1,204 @@
+Lean (version 4.35.0-rc2, x86_64-unknown-linux-gnu, commit 11acb17ec6b07a8f9e9173e6845197929540936b, Release)
+Checking Elementary.Costs
+Checking OAI.Computability.DegreeRigidity.Effective.EncodableTree
+Checking OAI.Computability.DegreeRigidity.Effective.PartialComputability
+Checking OAI.Computability.DegreeRigidity.Model
+Checking OAI.Computability.DegreeRigidity.OrdinalCodes.Recurrence
+Checking RequestProject.TT.CategoryQuantifier
+Checking OAI.Computability.DegreeRigidity.SetModels.Degrees
+Checking Cocones.Sections
+Checking OAI.Computability.DegreeRigidity.Representation.Category
+Checking OAI.Computability.DegreeRigidity.Computability.OracleCode
+Checking OAI.Computability.DegreeRigidity.Computability.Cuts
+Checking OAI.Computability.DegreeRigidity.Computability.Joins
+Checking OAI.Computability.DegreeRigidity.Effective.ProgramTopology
+Checking OAI.Computability.DegreeRigidity.Effective.FiniteApproximation
+Checking OAI.Computability.DegreeRigidity.SetModels.ParametricEval
+Checking RequestProject.TT.Defs
+Checking OAI.Computability.DegreeRigidity.Computability.BinarySeries
+Checking OAI.Computability.DegreeRigidity.Computability.RationalCoding
+Checking OAI.Computability.DegreeRigidity.Representation.Assembly
+Checking OAI.Computability.DegreeRigidity.Effective.ProgramSelection
+Checking RequestProject.TT.Uniform
+Checking OAI.Computability.DegreeRigidity.Computability.BranchMachine
+Checking OAI.Computability.DegreeRigidity.Effective.LocalPrograms
+Checking OAI.Computability.DegreeRigidity.Representation.BorelGeneric
+Checking OAI.Computability.DegreeRigidity.SetModels.IdealSelection
+Checking OAI.Computability.DegreeRigidity.Effective.UniformOracle
+Checking OAI.Computability.DegreeRigidity.Representation.Endpoints
+Checking OAI.Computability.DegreeRigidity.Computability.RationalCut
+Checking OAI.Computability.DegreeRigidity.Effective.FiniteTranscript
+Checking RequestProject.TT.Approx
+Checking OAI.Computability.DegreeRigidity.Computability.RecoverySetup
+Checking OAI.Computability.DegreeRigidity.Computability.CutTranscript
+Checking OAI.Computability.DegreeRigidity.Representation.CommonIdeal
+Checking RequestProject.TT.Closure
+Checking OAI.Computability.DegreeRigidity.Computability.BinaryMachine
+Checking OAI.Computability.DegreeRigidity.Computability.ScalarCoding
+Checking OAI.Computability.DegreeRigidity.OrdinalCodes.SumComparison
+Checking OAI.Computability.DegreeRigidity.Computability.BranchRecovery
+Checking OAI.Computability.DegreeRigidity.Representation.CategoryMachine
+Checking OAI.Computability.DegreeRigidity.Representation.CommonIdealSearch
+Checking Cocones.Base
+Checking RequestProject.TT.TwoAdic
+Checking OAI.Computability.DegreeRigidity.Computability.BinaryCut
+Checking OAI.Computability.DegreeRigidity.Computability.BinaryRecovery
+Checking OAI.Computability.DegreeRigidity.Computability.CutAddition
+Checking OAI.Computability.DegreeRigidity.Computability.BranchFrequency
+Checking OAI.Computability.DegreeRigidity.Representation.CategoryReduction
+Checking RequestProject.TT.Cantor
+Checking OAI.Computability.DegreeRigidity.Computability.DegreeCoverage
+Checking OAI.Computability.DegreeRigidity.Computability.CutArithmetic
+Checking OAI.Computability.DegreeRigidity.Computability.EffectiveRecovery
+Checking OAI.Computability.DegreeRigidity.Representation.CategoryAvoidance
+Checking Elementary.Cube
+Checking Elementary.Labels
+Checking RequestProject.TT.Degrees
+Checking Cocones.RecoverGeneric
+Checking OAI.Computability.DegreeRigidity.Representation.Reduction
+Checking Elementary.Transport
+Checking Elementary.FairLabels
+Checking RequestProject.TT.ShiftStep
+Checking OAI.Computability.DegreeRigidity.Representation.CategoryMain
+Checking Elementary.Switch
+Checking OAI.Computability.DegreeRigidity.Representation.CoverageMain
+Checking RequestProject.TT.Prop31
+Checking Elementary.Decode
+Checking Elementary.Interpolation
+Checking RequestProject.TuringConeRigidity
+Checking Cocones.Recovery
+Checking Elementary.Search
+Checking Elementary.Bridge
+Checking Elementary.Main
+Checking Elementary.Uniform
+Checking Elementary.Conclusion
+Checking Elementary
+Checking RequestProject.TT.Main
+Checking RequestProject.TT.BaireTopology
+Checking RequestProject.TT.BaireLemmas
+Checking RequestProject.TT.DecodeTools
+Checking RequestProject.TT.Decode
+Checking RequestProject.TT.BaireMain
+Checking RequestProject.TT.Borel
+Checking RequestProject.TT.Inverse
+Checking RequestProject.TT.GenericMeet
+Checking RequestProject.TT.Mask
+Checking Cocones.Meet
+Checking RequestProject.TT.GenericList
+Checking Cocones.Lists
+Checking RequestProject.TT.TranslatedList
+Checking RequestProject.TT.CompareRows
+Checking Cocones.Translated
+Checking Cocones.Mask
+Checking Cocones.Compare
+Checking Cocones.Selection
+Checking Cocones.Main
+Checking Cocones.Muchnik
+Checking Cocones.MassProblems
+Checking Cocones
+Rebuilt 97 local modules
+def OAI.TuringRigidity.Reduces : Oracle → Oracle → Prop :=
+fun A B => TuringReducible (oracleFunction A) (oracleFunction B)
+def OAI.TuringRigidity.Degree : Type :=
+Antisymmetrization Oracle Reduces
+def Cocones.cc : Degree → Set Degree :=
+fun a => {x | ¬a ≤ x}
+Cocones.schweber : ∃ a b, a ≠ ⊥ ∧ b ≠ ⊥ ∧ ¬Nonempty (↑(Cocones.cc a) ≃o ↑(Cocones.cc b))
+Cocones.cocones_orderIso_iff (a b : Degree) : Nonempty (↑(Cocones.cc a) ≃o ↑(Cocones.cc b)) ↔ a = b
+Cocones.iso_apply_val {a b : Degree} (e : ↑(Cocones.cc a) ≃o ↑(Cocones.cc b)) (x : ↑(Cocones.cc a)) : ↑(e x) = ↑x
+Cocones.rigidity (a : Degree) (e : ↑(Cocones.cc a) ≃o ↑(Cocones.cc a)) : e = OrderIso.refl ↑(Cocones.cc a)
+'Cocones.borel_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.image_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.cocones_orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.schweber' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Cocones.survivors : Set Degree → Set Degree :=
+fun S => {x | ∀ d ∈ S, ¬d ≤ x}
+'Cocones.survivors_iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.survivors_orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.survivors_orderIso_iff_coinitial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.survivors_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.intervals_orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.massIntervals_orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.mass_iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.mass_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.Upsets.intervals_orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.Upsets.iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.countableIntervals_orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.countable_iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.countable_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cocones.Muchnik.full_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Elementary.visible_witnesses {I : OAI.TuringRigidity.Oracle → OAI.TuringRigidity.Oracle}
+  {C : Set OAI.TuringRigidity.Oracle} (hC : C ∈ residual OAI.TuringRigidity.Oracle) (hc : ContinuousOn I C)
+  (hf : ∀ (Y : OAI.TuringRigidity.Oracle), {X | X ∈ C ∧ I X = Y}.Countable) :
+  ∀ᵐ (H : OAI.TuringRigidity.Oracle) ∂Elementary.fairCoin,
+    ∀ (B : List Bool), ∀ᶠ (i : ℕ) in Filter.atTop, Nonempty (Elementary.VisibleBox I C B H i)
+Elementary.Decoder.decode_from_equations {I : OAI.TuringRigidity.Oracle → OAI.TuringRigidity.Oracle}
+  {C : Set OAI.TuringRigidity.Oracle} (hc : C ∈ residual OAI.TuringRigidity.Oracle) (hi : Measurable I)
+  (hcont : ContinuousOn I C) (hfib : ∀ (Y : OAI.TuringRigidity.Oracle), {U | U ∈ C ∧ I U = Y}.Countable) :
+  ∀ᵐ (H : OAI.TuringRigidity.Oracle) ∂Elementary.fairCoin,
+    ∀ (B : List Bool) (X : OAI.TuringRigidity.Oracle) (F : OAI.TuringRigidity.Oracle → OAI.TuringRigidity.Oracle)
+      (k : ℕ) (S T : Set Elementary.Aux) (R : Fin 3 → Elementary.SwitchPrograms),
+      Elementary.Switch.Initial k S →
+        T ⊆ S →
+          IsOpen T →
+            (∀ u ∈ TT.Ncyl B ∩ C, ∀ v ∈ TT.Ncyl B ∩ C, TT.pre (I u) k = TT.pre (I v) k) →
+              Measurable F →
+                (∀ (a : Fin 3), (R a).Regular) →
+                  (∀ (a : Fin 3), (R a).PairEquations F (Elementary.Decoder.arrayMap H X a) S) →
+                    (∀ (a : Fin 3), Elementary.Decoder.UnaryBox (R a) F I k B S T) →
+                      ∀ᶠ (p : Elementary.Aux) in residual Elementary.Aux,
+                        p ∈ T →
+                          ∀ᶠ (i : ℕ) in Filter.atTop,
+                            (∃ m, Elementary.Decoder.Use B i m (Elementary.Decoder.assembled R F p)) ∧
+                              ∀ (m : ℕ),
+                                Elementary.Decoder.Use B i m (Elementary.Decoder.assembled R F p) →
+                                  Elementary.Decoder.search (Elementary.Decoder.assembled R F p) B i m = X i
+Elementary.total_work {n i c p : ℕ} (hi : i < 2 ^ (n + 1)) (hp : n + c + 5 ≤ p) (k : ℕ)
+  (work : Elementary.SearchSpace c i (2 ^ (p + 1)) → ℕ)
+  (hw : ∀ (x : Elementary.SearchSpace c i (2 ^ (p + 1))), work x ≤ (2 ^ (p + 1)) ^ k) :
+  ∑ x, work x ≤ 2 ^ 2 ^ (2 * p + k + 3)
+'Elementary.probe_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.visible_witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Switch.FourLinear.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Switch.Transports.cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.SwitchPrograms.run_generic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Interpolation.coded_switch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.reliable_of_equations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.fair_search' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.decode_from_equations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.total_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.scan_allowance' depends on axioms: [propext, Quot.sound]
+Elementary.Decoder.decode_from_countable {I : OAI.TuringRigidity.Oracle → OAI.TuringRigidity.Oracle}
+  {C : Set OAI.TuringRigidity.Oracle} (hc : C ∈ residual OAI.TuringRigidity.Oracle) (hi : Measurable I)
+  (hcont : ContinuousOn I C) (hfib : ∀ (Y : OAI.TuringRigidity.Oracle), {U | U ∈ C ∧ I U = Y}.Countable) :
+  ∀ᵐ (H : OAI.TuringRigidity.Oracle) ∂Elementary.fairCoin,
+    ∀ (X : OAI.TuringRigidity.Oracle) (F : OAI.TuringRigidity.Oracle → OAI.TuringRigidity.Oracle)
+      (R : ℕ → Fin 3 → Elementary.SwitchPrograms),
+      Measurable F →
+        (∀ (n : ℕ) (a : Fin 3), (R n a).Regular) →
+          (∀ᶠ (z : OAI.TuringRigidity.Oracle × Elementary.Aux) in residual (OAI.TuringRigidity.Oracle × Elementary.Aux),
+              ∃ n, Elementary.Decoder.BaseAt (R n) F I H X z) →
+            (∀ (k : ℕ),
+                ∀ᶠ (z : OAI.TuringRigidity.Oracle × Elementary.Aux) in
+                  residual (OAI.TuringRigidity.Oracle × Elementary.Aux),
+                  ∃ r, Elementary.Decoder.ShiftAt (R r) F I k z) →
+              ∃ n r B T,
+                IsOpen T ∧
+                  T.Nonempty ∧
+                    ∀ᶠ (p : Elementary.Aux) in residual Elementary.Aux,
+                      p ∈ T →
+                        have P := Elementary.Decoder.assembled (Elementary.Decoder.combine (R n) (R r)) F p;
+                        ∀ᶠ (i : ℕ) in Filter.atTop,
+                          (∃ m, Elementary.Decoder.Use B i m P) ∧
+                            ∀ (m : ℕ), Elementary.Decoder.Use B i m P → Elementary.Decoder.search P B i m = X i
+'Elementary.Decoder.reliable_of_countable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.exists_use' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Decoder.decode_from_countable' depends on axioms: [propext, Classical.choice, Quot.sound]
+
