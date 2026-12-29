@@ -6,6 +6,8 @@
 
 This gives a negative answer to [Question 3.1 of Mytilinaios and Slaman, *Differences Between Resource Bounded Degree Structures*](https://math.berkeley.edu/~slaman/papers/mem_tas.pdf#page=11). It concerns **all binary languages**, including undecidable ones. Whether the two orders satisfy the same first-order sentences is a separate question.
 
+The [countable-image theorem](CountableImage.md) applies to every binary join homomorphism from elementary to polynomial degrees that has a Borel lift. Its image has a greatest element and is countable. The bound is sharp. Run `./verify-image.sh` to check both results.
+
 ## Statement
 
 In the namespace `Robust.Classic`, the last theorem in [Separation.lean](Separation.lean) is
