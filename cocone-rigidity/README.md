@@ -4,19 +4,21 @@ R. Gutin · 29 December 2026 · Research draft developed with AI assistance
 
 ## What is proved
 
-**Every order automorphism of the elementary-time Turing degrees of all binary languages is the identity.** Lean proves this for an arbitrary order automorphism. It derives the regularity of the representatives used in the proof.
+**Every isomorphism between principal upper cones of the elementary-time Turing degrees fixes every degree in its domain.** Write $C_a=\{x:a\le x\}$. If $e:C_a\cong C_b$, then $e(x)=x$ in the ambient degree order for every $x\in C_a$. In particular, $C_a\cong C_b$ exactly when $a=b$, and each cone is rigid.
 
 ~~~lean
-theorem stack_rigidity (e : StackDegree ≃o StackDegree) : e = OrderIso.refl _
+theorem iso_apply_val {a b : StackDegree}
+    (e : Set.Ici a ≃o Set.Ici b) (x : Set.Ici a) :
+    (e x).val = x.val
 ~~~
 
-The [theorem and degree definition](lean/Elementary/MachineDegrees.lean) are in the `Elementary` namespace. The [audit](lean/AuditElementary.lean) restates the order in terms of machine runs on finite binary words, using the exact clock on page 2 of the paper.
+[Elementary.StackCone.iso_apply_val](lean/Elementary/UpperCones.lean) compares the two underlying degrees directly. The proof assumes neither equality of the bases nor an extension of the isomorphism to the whole order. The [audit](lean/AuditElementary.lean) expands the two domains and restates the degree order using the paper’s exact clock on finite binary words. [Elementary.stack_rigidity](lean/Elementary/MachineDegrees.lean) gives rigidity of the full order.
 
 Let $D_S$ be the order of Turing degrees outside the upper cones based at members of $S$. For countable $S,T$, **every order isomorphism from $D_S$ to $D_T$ fixes each surviving Turing degree**. Thus such an isomorphism exists exactly when the two unions of deleted cones coincide. For singleton families the two bases must be equal.
 
 This answers [Noah Schweber's 2018 question](https://mathoverflow.net/questions/306570/co-cones-in-the-turing-degrees) affirmatively. The base itself is deleted. The isomorphism is given only as an order isomorphism. In particular there is no assumed global extension, regularity or preservation of operations on deleted outputs.
 
-The accompanying paper is [available as a PDF](RigidityAndCocones-Revised.pdf) and [as LaTeX](RigidityAndCocones-Revised.tex). Pages 13–14 give the countable result, its application to the Muchnik lattice and the scope of the formalisation. For elementary time, the verified result is the first sentence of Theorem 2. The assertions about proper upper cones, cocones and different clocks remain paper arguments.
+The accompanying paper is [available as a PDF](RigidityAndCocones-Revised.pdf) and [as LaTeX](RigidityAndCocones-Revised.tex). Pages 13–14 give the countable result, its application to the Muchnik lattice and the scope of the formalisation. Lean verifies the elementary-time assertions in Theorem 2. The elementary-time cocone result, the extension to other growth functions and the comparison of different clocks remain paper arguments.
 
 ## Rebuilding with Lean
 
@@ -29,7 +31,7 @@ lake build Cocones
 lake env lean Audit.lean
 ~~~
 
-For the elementary-time rigidity theorem, also run the following from the same directory.
+For the elementary-time rigidity and upper-cone theorems, also run the following from the same directory.
 
 ~~~sh
 lake build Elementary
@@ -44,7 +46,7 @@ lake env python3 verify.py --elementary
 
 The included [verification log](verification.txt) records the clean verifier run, including the axiom reports. For this run Lake used local copies of Mathlib and its dependencies at the pinned revisions. No compiled research modules are shipped. The direct verifier and a further kernel replay with `leanchecker` both passed. A fresh network download of the full Mathlib cache was not tested here.
 
-To repeat the replay with the Lean distribution’s kernel checker, run this from the lean directory after the clean verifier with both targets enabled. The log lists every checked research module. To limit peak memory, the replay uses batches of 15 modules.
+To repeat the replay with the Lean distribution’s kernel checker, run this from the lean directory after the clean verifier with both targets enabled. The log lists every checked research module. To limit peak memory, the replay uses batches of at most 15 modules.
 
 ~~~sh
 export LEAN_PATH="$PWD/.verify"
@@ -104,6 +106,22 @@ Thus `stackRed_iff` gives the same reduction on each pair of languages, and `mac
 2. [Labels](lean/Elementary/Labels.lean) and [FairLabels](lean/Elementary/FairLabels.lean) produce visible witnesses. [Arrays](lean/Elementary/Arrays.lean) and [Prefix](lean/Elementary/Prefix.lean) implement the four-input interpolation and prefix coding. [RealizeOps](lean/Elementary/RealizeOps.lean) uses preservation of joins to supply the local equations. At this point the program indices may vary with the tuple.
 3. [Uniform](lean/Elementary/Uniform.lean) and [Conclusion](lean/Elementary/Conclusion.lean) select fixed programs and prove eventual correctness of the finite search. [RealizeBound](lean/Elementary/RealizeBound.lean) uses the three programs’ query bounds to compute a sufficient table width. [FiniteSearch](lean/Elementary/FiniteSearch.lean) implements the search and incorporates the finitely many early answers. This step needs an effective bound beyond the compactness argument in [Main](lean/Elementary/Main.lean).
 4. [RealizeRecovery](lean/Elementary/RealizeRecovery.lean) pulls the inequality back through the isomorphism and removes the generic parameters. [Cancellation](lean/Elementary/Cancellation.lean) removes the random parameter via a strict majority on a cylinder, implemented in [Majority](lean/Elementary/Majority.lean). [Rigidity](lean/Elementary/Rigidity.lean) supplies all four reduction lemmas and applies the argument in both directions. The order isomorphism between the two models then gives `stack_rigidity`.
+
+### What changes above a base
+
+An arbitrary input degree $x$ may lie outside the domain of $e$. [ConeBase](lean/Elementary/ConeBase.lean) defines $P(x)=e(a\vee x)$ and $Q(y)=e^{-1}(b\vee y)$. Their composites satisfy
+
+$$
+Q(P(x))=a\vee x, \qquad P(Q(y))=b\vee y.
+$$
+
+For example, if $x$ is the least degree, the first composite returns $a$. Treating it as the identity on all inputs would lose the base. Three steps account for those extra joins.
+
+1. [ConeCover](lean/Elementary/ConeCover.lean) constructs columns independent even with access to the target base. [ConeLists](lean/Elementary/ConeLists.lean) and [ConeLift](lean/Elementary/ConeLift.lean) use generic meets after adjoining the source base. They produce Borel representatives for $P$ and $Q$ on all inputs.
+2. Each binary test already has an input of degree $P(x)\ge b$. Hence $P(x\vee Q(y))=P(x)\vee b\vee y=P(x)\vee y$. [ConeOps](lean/Elementary/ConeOps.lean) uses this identity to run the same finite decoder.
+3. For $a\le x$, the packed input used by the decoder already computes $a$. [ConeRecovery](lean/Elementary/ConeRecovery.lean) therefore removes the auxiliary oracles and proves $x\le e(x)$. Applying this inequality to the inverse at $e(x)$ gives $e(x)\le x$. [UpperCones](lean/Elementary/UpperCones.lean) transfers equality to the machine-defined degrees.
+
+The other declarations in `Elementary.StackCone` include `bases_eq`, `orderIso_iff`, `rigidity` and `orderIso_iff_mutual`. The last one characterises isomorphism of cones based at two languages by their mutual elementary-time Turing reducibility.
 
 ## Credits and licence
 

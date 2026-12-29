@@ -5,12 +5,12 @@ Checking OAI.Computability.DegreeRigidity.Effective.PartialComputability
 Checking OAI.Computability.DegreeRigidity.Model
 Checking OAI.Computability.DegreeRigidity.OrdinalCodes.Recurrence
 Checking RequestProject.TT.CategoryQuantifier
-Checking OAI.Computability.DegreeRigidity.Representation.Category
 Checking OAI.Computability.DegreeRigidity.SetModels.Degrees
 Checking Cocones.Sections
+Checking OAI.Computability.DegreeRigidity.Representation.Category
 Checking OAI.Computability.DegreeRigidity.Computability.OracleCode
-Checking OAI.Computability.DegreeRigidity.Computability.Cuts
 Checking OAI.Computability.DegreeRigidity.Computability.Joins
+Checking OAI.Computability.DegreeRigidity.Computability.Cuts
 Checking OAI.Computability.DegreeRigidity.Effective.FiniteApproximation
 Checking OAI.Computability.DegreeRigidity.Effective.ProgramTopology
 Checking OAI.Computability.DegreeRigidity.SetModels.ParametricEval
@@ -18,16 +18,16 @@ Checking RequestProject.TT.Defs
 Checking OAI.Computability.DegreeRigidity.Computability.BinarySeries
 Checking OAI.Computability.DegreeRigidity.Computability.RationalCoding
 Checking OAI.Computability.DegreeRigidity.Representation.Assembly
-Checking RequestProject.TT.Uniform
 Checking OAI.Computability.DegreeRigidity.Effective.ProgramSelection
+Checking RequestProject.TT.Uniform
 Checking OAI.Computability.DegreeRigidity.Computability.BranchMachine
 Checking OAI.Computability.DegreeRigidity.Effective.LocalPrograms
 Checking OAI.Computability.DegreeRigidity.Representation.BorelGeneric
 Checking OAI.Computability.DegreeRigidity.SetModels.IdealSelection
 Checking OAI.Computability.DegreeRigidity.Effective.UniformOracle
 Checking OAI.Computability.DegreeRigidity.Representation.Endpoints
-Checking OAI.Computability.DegreeRigidity.Computability.RationalCut
 Checking OAI.Computability.DegreeRigidity.Effective.FiniteTranscript
+Checking OAI.Computability.DegreeRigidity.Computability.RationalCut
 Checking RequestProject.TT.Approx
 Checking OAI.Computability.DegreeRigidity.Computability.RecoverySetup
 Checking OAI.Computability.DegreeRigidity.Computability.CutTranscript
@@ -37,8 +37,8 @@ Checking OAI.Computability.DegreeRigidity.Computability.BinaryMachine
 Checking OAI.Computability.DegreeRigidity.Computability.ScalarCoding
 Checking OAI.Computability.DegreeRigidity.OrdinalCodes.SumComparison
 Checking OAI.Computability.DegreeRigidity.Computability.BranchRecovery
-Checking OAI.Computability.DegreeRigidity.Representation.CommonIdealSearch
 Checking OAI.Computability.DegreeRigidity.Representation.CategoryMachine
+Checking OAI.Computability.DegreeRigidity.Representation.CommonIdealSearch
 Checking Cocones.Base
 Checking RequestProject.TT.TwoAdic
 Checking OAI.Computability.DegreeRigidity.Computability.BinaryCut
@@ -48,8 +48,8 @@ Checking OAI.Computability.DegreeRigidity.Computability.BranchFrequency
 Checking OAI.Computability.DegreeRigidity.Representation.CategoryReduction
 Checking RequestProject.TT.Cantor
 Checking OAI.Computability.DegreeRigidity.Computability.DegreeCoverage
-Checking OAI.Computability.DegreeRigidity.Computability.EffectiveRecovery
 Checking OAI.Computability.DegreeRigidity.Computability.CutArithmetic
+Checking OAI.Computability.DegreeRigidity.Computability.EffectiveRecovery
 Checking OAI.Computability.DegreeRigidity.Representation.CategoryAvoidance
 Checking Elementary.Cube
 Checking Elementary.Labels
@@ -63,20 +63,20 @@ Checking RequestProject.TT.ShiftStep
 Checking OAI.Computability.DegreeRigidity.Representation.CategoryMain
 Checking Elementary.Switch
 Checking OAI.Computability.DegreeRigidity.Representation.CoverageMain
+Checking Elementary.Fill
 Checking RequestProject.TT.Prop31
 Checking RequestProject.TuringConeRigidity
-Checking Elementary.Interpolation
 Checking Elementary.Decode
-Checking Elementary.Fill
-Checking Cocones.Recovery
-Checking Elementary.Bridge
-Checking Elementary.Search
+Checking Elementary.Interpolation
 Checking Elementary.Density
-Checking Elementary.Uniform
+Checking Cocones.Recovery
+Checking Elementary.Search
+Checking Elementary.Bridge
 Checking Elementary.Main
+Checking Elementary.Uniform
 Checking Elementary.Conclusion
-Checking RequestProject.TT.Main
 Checking Elementary.Votes
+Checking RequestProject.TT.Main
 Checking RequestProject.TT.BaireTopology
 Checking RequestProject.TT.BaireLemmas
 Checking RequestProject.TT.DecodeTools
@@ -87,54 +87,61 @@ Checking RequestProject.TT.Inverse
 Checking RequestProject.TT.GenericMeet
 Checking Cocones.Meet
 Checking RequestProject.TT.Mask
-Checking RequestProject.TT.GenericList
 Checking Elementary.Program
-Checking Elementary.Expressions
-Checking Elementary.Enumeration
-Checking Elementary.Resource
-Checking Elementary.StackCompiler
+Checking RequestProject.TT.GenericList
 Checking Cocones.Lists
 Checking RequestProject.TT.TranslatedList
+Checking Elementary.Enumeration
+Checking Elementary.Expressions
+Checking Elementary.Resource
+Checking Elementary.StackCompiler
+Checking RequestProject.TT.CompareRows
+Checking Cocones.Translated
 Checking Elementary.Tables
-Checking Elementary.Degrees
 Checking Elementary.IterateClock
 Checking Elementary.StackFlow
-Checking Cocones.Translated
-Checking RequestProject.TT.CompareRows
+Checking Elementary.Degrees
+Checking Cocones.Mask
+Checking Cocones.Compare
+Checking Elementary.StackToken
+Checking Elementary.LiftBase
 Checking Elementary.Majority
 Checking Elementary.Prefix
 Checking Elementary.RealizePrograms
 Checking Elementary.RealizeUse
-Checking Elementary.StackToken
-Checking Cocones.Compare
-Checking Cocones.Mask
-Checking Elementary.LiftBase
+Checking Cocones.Selection
+Checking Elementary.StackIO
+Checking Elementary.StackMoves
+Checking Elementary.LiftLists
 Checking Elementary.Cancellation
 Checking Elementary.Arrays
 Checking Elementary.RealizeOps
-Checking Elementary.StackIO
-Checking Elementary.StackMoves
-Checking Cocones.Selection
 Checking Elementary.RealizeBound
 Checking Elementary.RealizeCheck
-Checking Elementary.LiftLists
+Checking Cocones.Main
 Checking Elementary.StackClose
 Checking Elementary.StackReal
-Checking Cocones.Main
 Checking Elementary.Lift
 Checking Elementary.FiniteSearch
 Checking Cocones.Muchnik
 Checking Elementary.StackIter
+Checking Elementary.ConeBase
 Checking Elementary.RealizeRecovery
 Checking Cocones.MassProblems
 Checking Elementary.StackArith
 Checking Elementary.StackOracle
+Checking Elementary.ConeCover
 Checking Elementary.Rigidity
 Checking Cocones
 Checking Elementary.StackReverse
+Checking Elementary.ConeLists
+Checking Elementary.ConeOps
 Checking Elementary.MachineDegrees
+Checking Elementary.ConeLift
+Checking Elementary.ConeRecovery
+Checking Elementary.UpperCones
 Checking Elementary
-Rebuilt 135 local modules
+Rebuilt 142 local modules
 def OAI.TuringRigidity.Reduces : Oracle → Oracle → Prop :=
 fun A B => TuringReducible (oracleFunction A) (oracleFunction B)
 def OAI.TuringRigidity.Degree : Type :=
@@ -291,5 +298,26 @@ Elementary.stackDeg_le_iff (A B : Oracle) :
         ∀ (i : ℕ), ∃ t ≤ K * (Clock.g^[k] (List.length (Stack.input i)) + 1), M.halt (M.run B i t).state = some (A i)
 'Elementary.Stack.Machine.decides_iff_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Elementary.stackDeg_le_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Elementary.StackCone.iso_apply_val {a b : StackDegree} (e : ↑(Set.Ici a) ≃o ↑(Set.Ici b)) (x : ↑(Set.Ici a)) :
+  ↑(e x) = ↑x
+Elementary.StackCone.orderIso_iff (a b : StackDegree) : Nonempty (↑(Set.Ici a) ≃o ↑(Set.Ici b)) ↔ a = b
+Elementary.StackCone.orderIso_iff_mutual (A B : Oracle) :
+  Nonempty (↑(Set.Ici (stackDeg A)) ≃o ↑(Set.Ici (stackDeg B))) ↔ StackRed A B ∧ StackRed B A
+Elementary.StackCone.rigidity {a : StackDegree} (e : ↑(Set.Ici a) ≃o ↑(Set.Ici a)) : e = OrderIso.refl ↑(Set.Ici a)
+'Elementary.Cone.generic_meet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.independent_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.exists_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.generic_list' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.borel_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.regular_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.base_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.shift_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.image_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Cone.iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.StackCone.iso_apply_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.StackCone.bases_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.StackCone.orderIso_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.StackCone.orderIso_iff_mutual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.StackCone.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
 
-Kernel replay with leanchecker passed for all 135 local modules (9 batches of 15, every exit code 0).
+Kernel replay with leanchecker passed for all 142 local modules (10 batches, every exit code 0).

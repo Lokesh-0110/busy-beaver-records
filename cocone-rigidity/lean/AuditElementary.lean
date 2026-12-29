@@ -90,3 +90,36 @@ example (A B : ℕ → Bool) : stackDeg A ≤ stackDeg B ↔
 #check Elementary.stackDeg_le_iff
 #print axioms Elementary.Stack.Machine.decides_iff_iterate
 #print axioms Elementary.stackDeg_le_iff
+
+-- Distinct arbitrary bases. The conclusion compares the underlying
+-- machine degrees without any identification of the two cones.
+example {a b : StackDegree}
+    (e : ({d : StackDegree | a ≤ d} : Set StackDegree) ≃o
+         ({d : StackDegree | b ≤ d} : Set StackDegree))
+    (x : {d : StackDegree // a ≤ d}) : (e x).val = x.val :=
+  StackCone.iso_apply_val e x
+
+example (a b : StackDegree) :
+    Nonempty (({d : StackDegree | a ≤ d} : Set StackDegree) ≃o
+              ({d : StackDegree | b ≤ d} : Set StackDegree)) ↔ a = b :=
+  StackCone.orderIso_iff a b
+
+#check Elementary.StackCone.iso_apply_val
+#check Elementary.StackCone.orderIso_iff
+#check Elementary.StackCone.orderIso_iff_mutual
+#check Elementary.StackCone.rigidity
+#print axioms Elementary.Cone.generic_meet
+#print axioms Elementary.Cone.independent_columns
+#print axioms Elementary.Cone.exists_cover
+#print axioms Elementary.Cone.generic_list
+#print axioms Elementary.Cone.borel_lift
+#print axioms Elementary.Cone.regular_lift
+#print axioms Elementary.Cone.base_at
+#print axioms Elementary.Cone.shift_at
+#print axioms Elementary.Cone.image_ge
+#print axioms Elementary.Cone.iso_apply_val
+#print axioms Elementary.StackCone.iso_apply_val
+#print axioms Elementary.StackCone.bases_eq
+#print axioms Elementary.StackCone.orderIso_iff
+#print axioms Elementary.StackCone.orderIso_iff_mutual
+#print axioms Elementary.StackCone.rigidity

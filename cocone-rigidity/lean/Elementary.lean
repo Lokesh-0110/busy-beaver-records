@@ -1,2 +1,2 @@
 module
-public import Elementary.MachineDegrees
+public import Elementary.UpperCones

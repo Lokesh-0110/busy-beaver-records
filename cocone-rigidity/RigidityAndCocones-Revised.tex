@@ -47,7 +47,7 @@ In the ordinary Turing degrees, for arbitrary \(a,b\),
 Every such order isomorphism fixes each degree. In particular, \(\cc(\mathbf 0')\) and \(\cc(\mathbf 0'')\) are nonisomorphic. We also give a paper argument for the same conclusions in the elementary-time Turing degrees of all binary languages.
 
 \sub{Theorem 2.}
-Every order automorphism of \(\D_{\el}\) is the identity. More generally, two principal upper cones of this order are isomorphic only if their bases coincide, and each cone is rigid. These assertions also hold for the clocks specified on page 2.
+Every order automorphism of \(\D_{\el}\) is the identity. More generally, every isomorphism between principal upper cones fixes each degree in its domain. Thus two such cones are isomorphic exactly when their bases coincide. These assertions also hold for the clocks specified on page 2.
 
 The two problems present different obstacles. On a cocone we may lose a join, even though both operands survive deletion. In elementary time an algorithm can afford any fixed number of exponentials, but a decoding procedure that iterates an exponential once per input bit may leave the class.
 
@@ -59,7 +59,7 @@ The appendix gives a short alternative for ordinary Turing degrees. Pages 13--14
 The proof uses column coding and category arguments from [2--8]. It does not require the Slaman--Woodin coding theorem or a classification of clocks.
 
 \vfill
-{\small\itshape Developed with AI assistance. Lean verifies the ordinary Turing cocone theorem with countably many deletions and rigidity of the full elementary-time order. No claim of priority is made.}
+{\small\itshape Developed with AI assistance. Lean verifies the ordinary Turing cocone theorem with countably many deletions and pointwise fixation for elementary-time upper cones. No claim of priority is made.}
 \newpage
 \heading{1\quad A common setting}
 
@@ -419,7 +419,7 @@ The Lean proof uses the real-variable method of [2] in place of the shift argume
 All lie below the surviving join of \(t,u,v\) in degree. Recovery bounds the degree of \(t\) by the image of this join. Hence it belongs to the target, and we can apply the inverse and remove the two generic parameters. Repeating in the other direction gives equality.
 
 \sub{Elementary time.}
-Lean proves the first sentence of Theorem 2. The order is the quotient by mutual reducibility on deterministic oracle machines with three binary stacks. The clock bounds transitions in terms of word length. Lean verifies both translations between these machines and elementary oracle programs, constructs the Borel lifts, implements the finite search and removes the generic and random parameters. The elementary-time cone and cocone results and the comparison of different clocks remain paper arguments.
+Lean proves the elementary-time part of Theorem 2 for deterministic oracle machines with three binary stacks. It verifies both translations to and from elementary programs. For a cone isomorphism $e$ with bases $a,b$, put $P(x)=e(a\vee x)$ and $Q(y)=e^{-1}(b\vee y)$. The lifts represent these maps on all inputs. Since $P(x)\ge b$, the identity $P(x\vee Q(y))=P(x)\vee y$ permits the same finite tests. Recovery gives $x\le e(x)$ for $x\ge a$. The inverse gives equality. The elementary-time cocones and the results for other clocks remain paper arguments.
 
 \sub{Sources and reuse.}\par
 {\small
