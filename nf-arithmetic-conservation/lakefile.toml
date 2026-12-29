@@ -20,4 +20,4 @@ globs = ["ConNF.NF.+", "Host", "HostTerm", "NFUTerm"]
 name = "ArithmeticTransfer"
 roots = ["Shift", "Sections", "ArithLos", "Moving", "Bridge", "Count", "Frege",
          "Calibration", "Source", "Collapse", "Typed", "Codes", "Successor",
-         "Numerals", "AddMul", "TTransfer", "Embedding"]
+         "Numerals", "AddMul", "TTransfer", "Embedding", "CoMotion"]

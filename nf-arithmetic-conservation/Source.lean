@@ -53,7 +53,9 @@ private theorem levels_grow {H : Host} (T : H.Tower) {num : M.Num → H.W}
 
 /-- Every NFU model with Infinity supplies the calibrated towers and a
 choice of moving indices on the same ultrafilter. -/
-theorem source : ∃ B : Bundle, Nonempty (Calib M B) ∧ Motion M B.u := by
+theorem source_with_height :
+    ∃ B : Bundle, Nonempty (Calib M B) ∧ Motion M B.u ∧
+      ∃ height : B.J → ℕ, ∀ n, ∀ᶠ j in B.u.toFilter, n < height j := by
   choose H T num spec using exact_height M
   let B : Bundle := {
     J := ℕ × M.Num
@@ -63,6 +65,10 @@ theorem source : ∃ B : Bundle, Nonempty (Calib M B) ∧ Motion M B.u := by
     l := fun j m => num j.1 ((m : M.Num) + 1)
     grow := fun _ n hmn => (cofinal_height M n).mono fun j hj =>
       levels_grow M (T j.1) (spec j.1).1 (spec j.1).2 hmn (Nat.le_of_lt hj) }
-  exact ⟨B, ⟨⟨fun j => num j.1, fun j => (spec j.1).1⟩⟩, motion M⟩
+  exact ⟨B, ⟨⟨fun j => num j.1, fun j => (spec j.1).1⟩⟩, motion M, Prod.fst, cofinal_height M⟩
+
+theorem source : ∃ B : Bundle, Nonempty (Calib M B) ∧ Motion M B.u := by
+  obtain ⟨B,C,h,_⟩ := source_with_height M
+  exact ⟨B,C,h⟩
 
 end NFTransfer

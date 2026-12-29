@@ -18,10 +18,15 @@ The target carries the existing `NFUCut.Model` structure with every object a set
 It also satisfies `ConNF.NF.IsNF`, including full stratified comprehension.
 The model domains live in Lean's `Type`. There is no countability or standardness assumption.
 
-The second theorem, `NFTransfer.arithmetic_conservation`, proves that the same arithmetic formulas
+The corollary `NFTransfer.arithmetic_conservation` proves that the same arithmetic formulas
 are valid under all assignments in NFU with Infinity and in the subclass of pure NF models with
 Infinity and failure of counting. This is a semantic corollary. The file does not formalize a
 completeness theorem for a deductive calculus.
+
+[CoMotion.lean](CoMotion.lean) strengthens the result in `NFTransfer.cofinal_elementary_embedding`.
+In the same target, the fixed points of $T$, the points moved up, and the points moved down
+are each cofinal in $A(N)$. Thus one can find examples of all three kinds above any specified
+target number, while the embedded copy is itself bounded.
 
 ## Proof
 
@@ -58,6 +63,13 @@ Almost everywhere $s(-1)<s(0)<d$. Applying $T$ replaces $s(0)$ by $s(-1)$, decre
 and increasing $c$. Cofinality of $r$ puts both above every constant section, even for
 nonstandard source arithmetic.
 
+For the cofinality strengthening, fix any section and the finite list of placement coordinates
+it uses. For each tower index, bound its values over all assignments of these coordinates below
+the height index. There are only finitely many such assignments. The bound is independent of
+the placement, so it represents a fixed point. Every given placement eventually lies inside
+these finite boxes. Taking the successor gives a strictly larger fixed point. Adding either
+of the two moving witnesses to it gives a still larger number moving in the chosen direction.
+
 ## Build
 
 From this directory in a checkout of `wlad-svennik/notes`, with Python 3.8 or later and elan installed, run
@@ -67,6 +79,7 @@ python3 prepare.py
 lake exe cache get
 LEAN_NUM_THREADS=1 lake build
 lake env lean Embedding.lean
+lake env lean CoMotion.lean
 ```
 
 The toolchain is Lean 4.35.0-rc2. The Lake manifest pins mathlib and its dependencies.
@@ -79,5 +92,5 @@ commit if a file has changed. The only source adjustments are the module paths o
 headers of `Host`, `NFUCut` and `NFModel`, which use [Minimal.lean](Minimal.lean).
 The original statements and proofs are unchanged.
 
-The final command prints the axiom dependencies of both theorems. Each should list only
+The last two commands print the axiom dependencies of all three results. Each should list only
 `propext`, `Classical.choice` and `Quot.sound`.
