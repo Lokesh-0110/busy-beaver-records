@@ -46,7 +46,7 @@ In the ordinary Turing degrees, for arbitrary \(a,b\),
 \]
 Every such order isomorphism fixes each degree. In particular, \(\cc(\mathbf 0')\) and \(\cc(\mathbf 0'')\) are nonisomorphic. We also give a paper argument for the same conclusions in the elementary-time Turing degrees of all binary languages.
 
-\sub{Theorem 2 (paper argument).}
+\sub{Theorem 2.}
 Every order automorphism of \(\D_{\el}\) is the identity. More generally, two principal upper cones of this order are isomorphic only if their bases coincide, and each cone is rigid. These assertions also hold for the clocks specified on page 2.
 
 The two problems present different obstacles. On a cocone we may lose a join, even though both operands survive deletion. In elementary time an algorithm can afford any fixed number of exponentials, but a decoding procedure that iterates an exponential once per input bit may leave the class.
@@ -59,7 +59,7 @@ The appendix gives a short alternative for ordinary Turing degrees. Pages 13--14
 The proof uses column coding and category arguments from [2--8]. It does not require the Slaman--Woodin coding theorem or a classification of clocks.
 
 \vfill
-{\small\itshape Developed with AI assistance. Lean verifies the ordinary Turing cocone theorem, including countably many deletions. The elementary-time formalisation is partial. No claim of priority is made.}
+{\small\itshape Developed with AI assistance. Lean verifies the ordinary Turing cocone theorem with countably many deletions and rigidity of the full elementary-time order. No claim of priority is made.}
 \newpage
 \heading{1\quad A common setting}
 
@@ -419,7 +419,7 @@ The Lean proof uses the real-variable method of [2] in place of the shift argume
 All lie below the surviving join of \(t,u,v\) in degree. Recovery bounds the degree of \(t\) by the image of this join. Hence it belongs to the target, and we can apply the inverse and remove the two generic parameters. Repeating in the other direction gives equality.
 
 \sub{Elementary time.}
-Lean checks the random labels, four-linear interpolation and transport, selection from countably many continuous operators satisfying the local equations generically, and the resulting finite search. It also bounds total work assuming a polynomial cost per table assignment. A finite use obtained by compactness has no effective bound by itself. The formalisation still needs the clocked degree model, its lift and local program realisations, the machine cost analysis and cancellation. Theorem 2 and the mixed-clock assertion remain paper arguments.
+Lean proves the first sentence of Theorem 2. The order is the quotient by mutual reducibility on deterministic oracle machines with three binary stacks. The clock bounds transitions in terms of word length. Lean verifies both translations between these machines and elementary oracle programs, constructs the Borel lifts, implements the finite search and removes the generic and random parameters. The elementary-time cone and cocone results and the comparison of different clocks remain paper arguments.
 
 \sub{Sources and reuse.}\par
 {\small

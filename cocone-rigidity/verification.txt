@@ -5,21 +5,21 @@ Checking OAI.Computability.DegreeRigidity.Effective.PartialComputability
 Checking OAI.Computability.DegreeRigidity.Model
 Checking OAI.Computability.DegreeRigidity.OrdinalCodes.Recurrence
 Checking RequestProject.TT.CategoryQuantifier
+Checking OAI.Computability.DegreeRigidity.Representation.Category
 Checking OAI.Computability.DegreeRigidity.SetModels.Degrees
 Checking Cocones.Sections
-Checking OAI.Computability.DegreeRigidity.Representation.Category
 Checking OAI.Computability.DegreeRigidity.Computability.OracleCode
 Checking OAI.Computability.DegreeRigidity.Computability.Cuts
 Checking OAI.Computability.DegreeRigidity.Computability.Joins
-Checking OAI.Computability.DegreeRigidity.Effective.ProgramTopology
 Checking OAI.Computability.DegreeRigidity.Effective.FiniteApproximation
+Checking OAI.Computability.DegreeRigidity.Effective.ProgramTopology
 Checking OAI.Computability.DegreeRigidity.SetModels.ParametricEval
 Checking RequestProject.TT.Defs
 Checking OAI.Computability.DegreeRigidity.Computability.BinarySeries
 Checking OAI.Computability.DegreeRigidity.Computability.RationalCoding
 Checking OAI.Computability.DegreeRigidity.Representation.Assembly
-Checking OAI.Computability.DegreeRigidity.Effective.ProgramSelection
 Checking RequestProject.TT.Uniform
+Checking OAI.Computability.DegreeRigidity.Effective.ProgramSelection
 Checking OAI.Computability.DegreeRigidity.Computability.BranchMachine
 Checking OAI.Computability.DegreeRigidity.Effective.LocalPrograms
 Checking OAI.Computability.DegreeRigidity.Representation.BorelGeneric
@@ -37,8 +37,8 @@ Checking OAI.Computability.DegreeRigidity.Computability.BinaryMachine
 Checking OAI.Computability.DegreeRigidity.Computability.ScalarCoding
 Checking OAI.Computability.DegreeRigidity.OrdinalCodes.SumComparison
 Checking OAI.Computability.DegreeRigidity.Computability.BranchRecovery
-Checking OAI.Computability.DegreeRigidity.Representation.CategoryMachine
 Checking OAI.Computability.DegreeRigidity.Representation.CommonIdealSearch
+Checking OAI.Computability.DegreeRigidity.Representation.CategoryMachine
 Checking Cocones.Base
 Checking RequestProject.TT.TwoAdic
 Checking OAI.Computability.DegreeRigidity.Computability.BinaryCut
@@ -48,11 +48,12 @@ Checking OAI.Computability.DegreeRigidity.Computability.BranchFrequency
 Checking OAI.Computability.DegreeRigidity.Representation.CategoryReduction
 Checking RequestProject.TT.Cantor
 Checking OAI.Computability.DegreeRigidity.Computability.DegreeCoverage
-Checking OAI.Computability.DegreeRigidity.Computability.CutArithmetic
 Checking OAI.Computability.DegreeRigidity.Computability.EffectiveRecovery
+Checking OAI.Computability.DegreeRigidity.Computability.CutArithmetic
 Checking OAI.Computability.DegreeRigidity.Representation.CategoryAvoidance
 Checking Elementary.Cube
 Checking Elementary.Labels
+Checking Elementary.Stacks
 Checking RequestProject.TT.Degrees
 Checking Cocones.RecoverGeneric
 Checking OAI.Computability.DegreeRigidity.Representation.Reduction
@@ -63,17 +64,19 @@ Checking OAI.Computability.DegreeRigidity.Representation.CategoryMain
 Checking Elementary.Switch
 Checking OAI.Computability.DegreeRigidity.Representation.CoverageMain
 Checking RequestProject.TT.Prop31
-Checking Elementary.Decode
-Checking Elementary.Interpolation
 Checking RequestProject.TuringConeRigidity
+Checking Elementary.Interpolation
+Checking Elementary.Decode
+Checking Elementary.Fill
 Checking Cocones.Recovery
-Checking Elementary.Search
 Checking Elementary.Bridge
-Checking Elementary.Main
+Checking Elementary.Search
+Checking Elementary.Density
 Checking Elementary.Uniform
+Checking Elementary.Main
 Checking Elementary.Conclusion
-Checking Elementary
 Checking RequestProject.TT.Main
+Checking Elementary.Votes
 Checking RequestProject.TT.BaireTopology
 Checking RequestProject.TT.BaireLemmas
 Checking RequestProject.TT.DecodeTools
@@ -82,21 +85,56 @@ Checking RequestProject.TT.BaireMain
 Checking RequestProject.TT.Borel
 Checking RequestProject.TT.Inverse
 Checking RequestProject.TT.GenericMeet
-Checking RequestProject.TT.Mask
 Checking Cocones.Meet
+Checking RequestProject.TT.Mask
 Checking RequestProject.TT.GenericList
+Checking Elementary.Program
+Checking Elementary.Expressions
+Checking Elementary.Enumeration
+Checking Elementary.Resource
+Checking Elementary.StackCompiler
 Checking Cocones.Lists
 Checking RequestProject.TT.TranslatedList
-Checking RequestProject.TT.CompareRows
+Checking Elementary.Tables
+Checking Elementary.Degrees
+Checking Elementary.IterateClock
+Checking Elementary.StackFlow
 Checking Cocones.Translated
-Checking Cocones.Mask
+Checking RequestProject.TT.CompareRows
+Checking Elementary.Majority
+Checking Elementary.Prefix
+Checking Elementary.RealizePrograms
+Checking Elementary.RealizeUse
+Checking Elementary.StackToken
 Checking Cocones.Compare
+Checking Cocones.Mask
+Checking Elementary.LiftBase
+Checking Elementary.Cancellation
+Checking Elementary.Arrays
+Checking Elementary.RealizeOps
+Checking Elementary.StackIO
+Checking Elementary.StackMoves
 Checking Cocones.Selection
+Checking Elementary.RealizeBound
+Checking Elementary.RealizeCheck
+Checking Elementary.LiftLists
+Checking Elementary.StackClose
+Checking Elementary.StackReal
 Checking Cocones.Main
+Checking Elementary.Lift
+Checking Elementary.FiniteSearch
 Checking Cocones.Muchnik
+Checking Elementary.StackIter
+Checking Elementary.RealizeRecovery
 Checking Cocones.MassProblems
+Checking Elementary.StackArith
+Checking Elementary.StackOracle
+Checking Elementary.Rigidity
 Checking Cocones
-Rebuilt 97 local modules
+Checking Elementary.StackReverse
+Checking Elementary.MachineDegrees
+Checking Elementary
+Rebuilt 135 local modules
 def OAI.TuringRigidity.Reduces : Oracle → Oracle → Prop :=
 fun A B => TuringReducible (oracleFunction A) (oracleFunction B)
 def OAI.TuringRigidity.Degree : Type :=
@@ -201,4 +239,57 @@ Elementary.Decoder.decode_from_countable {I : OAI.TuringRigidity.Oracle → OAI.
 'Elementary.Decoder.reliable_of_countable' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Elementary.Decoder.exists_use' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Elementary.Decoder.decode_from_countable' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Elementary.ERed : Oracle → Oracle → Prop :=
+fun A B => ∃ f, EFun f ∧ f B = A
+def Elementary.EFun : (Oracle → Oracle) → Prop :=
+fun f => ∃ p, p.output = f
+def Elementary.EDegree : Type :=
+Antisymmetrization Oracle ERed
+Elementary.rigidity (e : EDegree ≃o EDegree) : e = OrderIso.refl EDegree
+'Elementary.Prog.word_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Prog.use_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.borel_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.regular_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.array_red' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.code_red' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.search_red' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Realize.aux_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.measure_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Realize.Reductions.image_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.reductions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.rigidity_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.Stack.Machine.compile_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Elementary.Stack.Machine.step : {q : ℕ} → Stack.Machine q → Oracle → Stack.Config q → Stack.Config q :=
+fun {q} M X c =>
+  if (M.halt c.state).isSome = true then c
+  else
+    c.act
+      (M.instruction c.state (List.head? c.left) (List.head? c.right) (List.head? c.query) (X (Stack.index c.query)))
+def Elementary.Stack.Machine.Decides : {q : ℕ} → Stack.Machine q → Clock → Oracle → Oracle → Prop :=
+fun {q} M c A X => ∀ (i : ℕ), ∃ t ≤ c.val (List.length (Stack.input i)), M.halt (M.run X i t).state = some (A i)
+def Elementary.StackRed : Oracle → Oracle → Prop :=
+fun A B => ∃ q M c, M.Decides c A B
+def Elementary.StackDegree : Type :=
+Antisymmetrization Oracle StackRed
+Elementary.Stack.realize {f : Oracle → Oracle} (h : EFun f) : ∃ q M c, ∀ (X : Oracle), M.Decides c (f X) X
+Elementary.stackRed_iff {A B : Oracle} : StackRed A B ↔ ERed A B
+Elementary.stack_rigidity (e : StackDegree ≃o StackDegree) : e = OrderIso.refl StackDegree
+'Elementary.Stack.index_input' depends on axioms: [propext, Quot.sound]
+'Elementary.Stack.input_index' depends on axioms: [propext, Quot.sound]
+'Elementary.Stack.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.stackRed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.machineIso' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.stack_rigidity_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.stack_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Elementary.Clock.g : ℕ → ℕ :=
+fun n => 2 ^ (n + 2) ^ 2
+Elementary.stackDeg_le_iff (A B : Oracle) :
+  stackDeg A ≤ stackDeg B ↔
+    ∃ q M k K,
+      0 < K ∧
+        ∀ (i : ℕ), ∃ t ≤ K * (Clock.g^[k] (List.length (Stack.input i)) + 1), M.halt (M.run B i t).state = some (A i)
+'Elementary.Stack.Machine.decides_iff_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Elementary.stackDeg_le_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 
+Kernel replay with leanchecker passed for all 135 local modules (9 batches of 15, every exit code 0).

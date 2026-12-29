@@ -4,11 +4,19 @@ R. Gutin · 29 December 2026 · Research draft developed with AI assistance
 
 ## What is proved
 
-Let \(D_S\) be the order of Turing degrees outside the upper cones based at members of \(S\). For countable \(S,T\), **every order isomorphism from \(D_S\) to \(D_T\) fixes each surviving Turing degree**. Thus such an isomorphism exists exactly when the two unions of deleted cones coincide. For singleton families the two bases must be equal.
+**Every order automorphism of the elementary-time Turing degrees of all binary languages is the identity.** Lean proves this for an arbitrary order automorphism. It derives the regularity of the representatives used in the proof.
+
+~~~lean
+theorem stack_rigidity (e : StackDegree ≃o StackDegree) : e = OrderIso.refl _
+~~~
+
+The [theorem and degree definition](lean/Elementary/MachineDegrees.lean) are in the `Elementary` namespace. The [audit](lean/AuditElementary.lean) restates the order in terms of machine runs on finite binary words, using the exact clock on page 2 of the paper.
+
+Let $D_S$ be the order of Turing degrees outside the upper cones based at members of $S$. For countable $S,T$, **every order isomorphism from $D_S$ to $D_T$ fixes each surviving Turing degree**. Thus such an isomorphism exists exactly when the two unions of deleted cones coincide. For singleton families the two bases must be equal.
 
 This answers [Noah Schweber's 2018 question](https://mathoverflow.net/questions/306570/co-cones-in-the-turing-degrees) affirmatively. The base itself is deleted. The isomorphism is given only as an order isomorphism. In particular there is no assumed global extension, regularity or preservation of operations on deleted outputs.
 
-The accompanying paper is [available as a PDF](RigidityAndCocones-Revised.pdf) and [as LaTeX](RigidityAndCocones-Revised.tex). Pages 13–14 give the countable result, its application to the Muchnik lattice and the scope of the formalisation. The elementary-time theorem is still a paper argument. The two Lean targets have different scopes.
+The accompanying paper is [available as a PDF](RigidityAndCocones-Revised.pdf) and [as LaTeX](RigidityAndCocones-Revised.tex). Pages 13–14 give the countable result, its application to the Muchnik lattice and the scope of the formalisation. For elementary time, the verified result is the first sentence of Theorem 2. The assertions about proper upper cones, cocones and different clocks remain paper arguments.
 
 ## Rebuilding with Lean
 
@@ -21,7 +29,7 @@ lake build Cocones
 lake env lean Audit.lean
 ~~~
 
-For the elementary-time lemmas, also run the following from the same directory.
+For the elementary-time rigidity theorem, also run the following from the same directory.
 
 ~~~sh
 lake build Elementary
@@ -34,13 +42,14 @@ Alternatively, after obtaining the dependencies and their cache, run the clean v
 lake env python3 verify.py --elementary
 ~~~
 
-The included [verification log](verification.txt) records the clean verifier run, including the axiom reports. For this run Lake used local copies of Mathlib and its dependencies at the pinned revisions. No compiled research modules are shipped. The release was checked using the direct clean verifier. A fresh network download of the full Mathlib cache was not tested here.
+The included [verification log](verification.txt) records the clean verifier run, including the axiom reports. For this run Lake used local copies of Mathlib and its dependencies at the pinned revisions. No compiled research modules are shipped. The direct verifier and a further kernel replay with `leanchecker` both passed. A fresh network download of the full Mathlib cache was not tested here.
 
-For an optional further replay with the Lean distribution's kernel checker, run this from the lean directory after the clean verifier with both targets enabled. It names every checked research module, using the file list recorded in the log.
+To repeat the replay with the Lean distribution’s kernel checker, run this from the lean directory after the clean verifier with both targets enabled. The log lists every checked research module. To limit peak memory, the replay uses batches of 15 modules.
 
 ~~~sh
 export LEAN_PATH="$PWD/.verify"
-lake env leanchecker $(awk '/^Checking /{print $2}' ../verification.txt)
+export LEAN_NUM_THREADS=1
+awk '/^Checking /{print $2}' ../verification.txt | xargs -n 15 lake env leanchecker
 ~~~
 
 ## Reading the ordinary proof
@@ -66,21 +75,39 @@ The proof has three steps.
 
 [Muchnik](lean/Cocones/Muchnik.lean) interprets the surviving degrees using a first-order formula in the interval. [MassProblems](lean/Cocones/MassProblems.lean) verifies the connection to the quotient by mutual weak reducibility.
 
-## Elementary-time work and its boundary
+## Reading the elementary-time proof
 
-The main conditional theorem is [Elementary.Decoder.decode_from_countable](lean/Elementary/Conclusion.lean). It starts with measurable maps, relative continuity and countable fibres of the inverse on a comeager set. It assumes a countable family of continuous operators making the specified local equations available at generic points. It selects two fixed indices, a common cylinder and a nonempty open set for the auxiliary inputs. For almost every fair-coin labelling the resulting finite search is correct on all sufficiently large bits for generic auxiliary inputs in that open set, given a sufficient query range.
+### What the order measures
 
-- [Labels](lean/Elementary/Labels.lean) and [FairLabels](lean/Elementary/FairLabels.lean) prove the visible-witness lemma, including the actual product measure and the sharper bound j < c + 2i + 3.
-- [Cube](lean/Elementary/Cube.lean), [Interpolation](lean/Elementary/Interpolation.lean), [Transport](lean/Elementary/Transport.lean) and [Switch](lean/Elementary/Switch.lean) formalise the sixteen-corner identity, truncation, box-preserving changes of variables and the fixed composition of target operators.
-- [Bridge](lean/Elementary/Bridge.lean) and [Uniform](lean/Elementary/Uniform.lean) build the three tests and select operators from the countable family.
-- [Decode](lean/Elementary/Decode.lean) and [Search](lean/Elementary/Search.lean) prove simultaneous correctness, soundness at exceptional tuples and completeness. The Boolean search quantifies over a finite set of tables. [Main](lean/Elementary/Main.lean) separately proves existence of a finite query range by compactness.
-- [Costs](lean/Elementary/Costs.lean) bounds work over the same search space by a fixed double exponential in the call bound under a polynomial per-candidate charge. The audit is [AuditElementary.lean](lean/AuditElementary.lean).
+[Stacks](lean/Elementary/Stacks.lean) defines a deterministic finite control with three binary stacks. The first initially holds the input word. The other two start empty. The machine sees the top symbols, including a distinct empty symbol, and the answer to the word on the query stack. A transition can push or pop at most one bit per stack. Writing a query of length $m$ from an empty stack takes at least $m$ transitions. Words are indexed from zero in length-lexicographic order. The two inverse laws for this indexing are checked.
 
-The missing steps include defining the clocked machine model, deriving the Borel lifts and availability of those local operators from an isomorphism of its degrees, proving effective use and runtime bounds for the implementations, and removing the extra oracles in that model. Continuity alone gives no elementary bound. No checked theorem in this package asserts full rigidity of the elementary-time degrees or the comparison between different clocks.
+For languages $A,B$, the theorem [stackDeg_le_iff](lean/Elementary/MachineDegrees.lean) identifies $[A] \le [B]$ with the existence of a machine and fixed natural numbers $k,K$, with $K>0$, which on every input of length $n$ answers $A$ using oracle $B$ in at most
+
+$$
+K\big(g^{\circ k}(n)+1\big) \qquad\text{steps}, \qquad g(n)=2^{(n+2)^2}.
+$$
+
+The machine may diverge on other oracles. [IterateClock](lean/Elementary/IterateClock.lean) proves that the displayed bounds, pure iterates of $g$, and the arithmetic clock expressions give the same criterion even for a fixed machine. [MachineDegrees](lean/Elementary/MachineDegrees.lean) takes the quotient by mutual reducibility.
+
+### Two simulations
+
+Working inside the proof is easier with [elementary programs](lean/Elementary/Program.lean). These have arithmetic, oracle queries, bounded sums, oracle substitution and iteration with an explicit value bound. [Resource](lean/Elementary/Resource.lean) bounds their values, evaluation costs and oracle positions uniformly. The two simulations justify this choice independently of any unit-cost arithmetic convention.
+
+- [StackCompiler](lean/Elementary/StackCompiler.lean) encodes the three stacks and finite control by a natural number. A bound on the configuration code makes bounded iteration exact through the timeout. Halting states are absorbing.
+- [StackReverse](lean/Elementary/StackReverse.lean) implements each program by a single machine and a single elementary clock for all oracles. [StackIO](lean/Elementary/StackIO.lean) handles the binary words. [StackArith](lean/Elementary/StackArith.lean) implements arithmetic by stack operations. [StackOracle](lean/Elementary/StackOracle.lean) handles substituted oracles inside nested loops. [StackClose](lean/Elementary/StackClose.lean) converts the bound on the word index to a bound on its length.
+
+Thus `stackRed_iff` gives the same reduction on each pair of languages, and `machineIso` identifies their two quotient orders on the same representatives.
+
+### From an automorphism to a reduction
+
+1. [LiftBase](lean/Elementary/LiftBase.lean), [LiftLists](lean/Elementary/LiftLists.lean) and [Lift](lean/Elementary/Lift.lean) obtain a Borel lift on all inputs. Comparing countable lists on a common open rectangle selects the correct candidate at each oracle.
+2. [Labels](lean/Elementary/Labels.lean) and [FairLabels](lean/Elementary/FairLabels.lean) produce visible witnesses. [Arrays](lean/Elementary/Arrays.lean) and [Prefix](lean/Elementary/Prefix.lean) implement the four-input interpolation and prefix coding. [RealizeOps](lean/Elementary/RealizeOps.lean) uses preservation of joins to supply the local equations. At this point the program indices may vary with the tuple.
+3. [Uniform](lean/Elementary/Uniform.lean) and [Conclusion](lean/Elementary/Conclusion.lean) select fixed programs and prove eventual correctness of the finite search. [RealizeBound](lean/Elementary/RealizeBound.lean) uses the three programs’ query bounds to compute a sufficient table width. [FiniteSearch](lean/Elementary/FiniteSearch.lean) implements the search and incorporates the finitely many early answers. This step needs an effective bound beyond the compactness argument in [Main](lean/Elementary/Main.lean).
+4. [RealizeRecovery](lean/Elementary/RealizeRecovery.lean) pulls the inequality back through the isomorphism and removes the generic parameters. [Cancellation](lean/Elementary/Cancellation.lean) removes the random parameter via a strict majority on a cylinder, implemented in [Majority](lean/Elementary/Majority.lean). [Rigidity](lean/Elementary/Rigidity.lean) supplies all four reduction lemmas and applies the argument in both directions. The order isomorphism between the two models then gives `stack_rigidity`.
 
 ## Credits and licence
 
-The Lean code is distributed under [Apache 2.0](lean/LICENSE). See [NOTICE](lean/NOTICE) and the [upstream porting notes](lean/OAI/PORTING.md). The proof substantially reuses [OpenAI's DegreeRigidity](https://github.com/openai/math/tree/fd4aeeb2ee4fc729c18d98444fed42fd0529eeeb/lean/OAI/Computability/DegreeRigidity) through [Bjørn Kjos-Hanssen's truth-table and Turing cone project](https://github.com/bjoernkjoshanssen/tt-auto/tree/968b04527849fc6e2e3b055f53733b6c06ae7fdb). The selected modules are in lean/OAI and lean/RequestProject. Two full Mathlib imports have been narrowed as recorded in NOTICE. Related files under lean/Cocones contain their own adaptation notices.
+The Lean code is distributed under [Apache 2.0](lean/LICENSE). See [NOTICE](lean/NOTICE) and the [upstream porting notes](lean/OAI/PORTING.md). The proof substantially reuses [OpenAI's DegreeRigidity](https://github.com/openai/math/tree/fd4aeeb2ee4fc729c18d98444fed42fd0529eeeb/lean/OAI/Computability/DegreeRigidity) through [Bjørn Kjos-Hanssen's truth-table and Turing cone project](https://github.com/bjoernkjoshanssen/tt-auto/tree/968b04527849fc6e2e3b055f53733b6c06ae7fdb). The selected modules are in lean/OAI and lean/RequestProject. Two full Mathlib imports have been narrowed as recorded in NOTICE. Adapted files under lean/Cocones and lean/Elementary retain source notices.
 
 The accompanying paper credits Kjos-Hanssen's [arithmetical](https://github.com/bjoernkjoshanssen/arithmetical-degrees/tree/168466aa4dbbffc167620188b51259e111555c45), [bounded truth-table](https://github.com/bjoernkjoshanssen/btt-degrees/tree/974010454e8f4a9ff4919d8acd80add4972b1b1a) and [binary linear](https://github.com/bjoernkjoshanssen/linear-degrees/tree/b51f16d8f364d36482dbdd4483cf4ff0c12c7a3d) projects for simultaneous equations, finite differences and generic candidates respectively. These three are mathematical precedents. Their code is not required to build this package.
 

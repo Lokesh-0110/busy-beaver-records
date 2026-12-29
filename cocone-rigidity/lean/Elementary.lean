@@ -1,2 +1,2 @@
 module
-public import Elementary.Conclusion
+public import Elementary.MachineDegrees
