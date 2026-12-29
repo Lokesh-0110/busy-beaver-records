@@ -1,6 +1,6 @@
 # The alternative compilation into raw stack instructions
 
-**This is a paper proof for the alternative stack model.** The [main theorem](Robust/Definability.lean) uses [a different compiler proved in Lean](Robust/Compiler.lean) and does not need this lemma. The Lean theorem in [Result.lean](Robust/Result.lean) takes the following proposition from [Concrete.lean](Robust/Concrete.lean) as an explicit premise.
+**This is a paper proof for the alternative stack model.** The [main theorem](Robust/ClassicDegrees.lean) uses [a different compiler proved in Lean](Robust/Compiler.lean) and does not need this lemma. The Lean theorem in [Result.lean](Robust/Result.lean) takes the following proposition from [Concrete.lean](Robust/Concrete.lean) as an explicit premise.
 
 ```lean
 def Compilation : Prop :=
@@ -27,8 +27,6 @@ The primitives of [Stack.lean](Robust/Stack.lean) implement the following operat
 
 Finally, for a word-to-bit block, branch on the output and halt. The entire time polynomial is dominated by $(|x|+2)^k$ for some fixed $k$, including the empty input. Number the resulting instruction list using `Stack.code`. The lemma `program_code` ensures decoding returns that list. This gives the required witness for `Poly`.
 
-## Relation with the usual machine convention
+## Relation with the tape proof
 
-A fixed finite collection of binary stacks can be maintained on tapes, and two stacks represent the parts of a tape to the left and right of its head. A head move transfers a symbol between the stacks. Encode any fixed tape alphabet in fixed-length bit blocks and treat missing cells as blanks. Copying a query to or from a distinguished tape costs at most linear time in the current query length. This gives polynomial overhead in both directions. A polynomially clocked default answer can also be implemented by keeping a unary countdown on a work tape.
-
-The restart controller in [Restart.lean](Robust/Restart.lean) simply increases a unary counter and tries its two fixed clocked programs in order. A raw machine can implement this by the same copying and simulation procedures. With polynomially many rounds the whole computation is polynomial. Without a clock the controller is an ordinary deterministic oracle algorithm. These model comparisons are informal. The Lean statements use the explicit machines defined in this directory.
+The [checked comparison with multitape oracle machines](MachineModel.md) passes through the same raw stack instructions. It compiles `Low.FP` by means of [`FP.implements`](Robust/BlockCodeRealize.lean). The explicit `Compilation` premise here asks for a translation from `Fast Stack.machines`, a different language with its own numbered operations. The tape proof has no dependence on this premise.

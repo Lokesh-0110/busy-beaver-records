@@ -8,6 +8,55 @@ is part of its type and will not appear in the output of #print axioms.
 
 open Robust Robust.Stack
 
+-- Ordinary three-symbol work tapes and a dedicated query tape.
+#print Classic.Poly
+#print Classic.Turing
+#check Classic.poly_iff_vm
+#check Classic.turing_iff_vm
+#check Classic.onRepresentatives
+#check Classic.parameterFreeDefinability
+#check Classic.withJoin
+#check Classic.recursive
+#check Classic.exists_definition
+
+#print axioms Classic.poly_iff_vm
+#print axioms Classic.turing_iff_vm
+#print axioms Classic.criterion
+#print axioms Classic.onRepresentatives
+#print axioms Classic.parameterFreeDefinability
+#print axioms Classic.representatives
+#print axioms Classic.withJoin
+#print axioms Classic.recursive
+#print axioms Classic.exists_definition
+
+-- The two translations, including actual halting within a polynomial.
+#print TM.Poly
+#print TM.Turing
+#check VM.poly_iff_halts
+#check VM.poly_iff_stack
+#check VM.turing_iff_stack
+#check TM.poly_iff_vm
+#check TM.turing_iff_vm
+#check TM.onRepresentatives
+#check TM.parameterFreeDefinability
+#check TM.withJoin
+#check TM.recursive
+#check TM.exists_definition
+
+#print axioms Low.Sim.fp_feed
+#print axioms VM.poly_iff_halts
+#print axioms VM.poly_iff_stack
+#print axioms VM.turing_iff_stack
+#print axioms TM.poly_iff_vm
+#print axioms TM.turing_iff_vm
+#print axioms TM.criterion
+#print axioms TM.onRepresentatives
+#print axioms TM.parameterFreeDefinability
+#print axioms TM.representatives
+#print axioms TM.withJoin
+#print axioms TM.recursive
+#print axioms TM.exists_definition
+
 -- Main oracle machine. These statements have no compiler premise.
 #print VM.Poly
 #print VM.Turing
@@ -79,6 +128,21 @@ open Robust Robust.Stack
 #print axioms Stack.withJoin
 #print axioms Stack.recursive
 
+-- Erase the middle symbol of a word, then cross the blank.
+example (D : Lang) :
+    Classic.run [.right 0, .write 0 none, .right 0, .branch 0 4 4 5,
+      .halt false, .halt true] D [false,false,true] 5 = some true := rfl
+
+-- Emit bits in order and branch on their concatenation.
+example :
+    Classic.run [.emit true, .emit false, .query 3 4, .halt false, .halt true]
+      (fun x => x == [true,false]) [] 4 = some true := by decide
+
+-- Querying a second time sees an empty buffer.
+example :
+    Classic.run [.emit true, .query 2 3, .query 3 4, .halt false, .halt true]
+      List.isEmpty [] 4 = some true := by decide
+
 -- The concrete query opcode returns the oracle bit when given enough fuel.
 example (D : Lang) (w : Word) (b : Nat) (h : VM.charge (joinNat 7 0 + w.length + 1) ≤ b) :
     (VM.eval b (joinNat 7 0) (.word w)).run D = .bit (D w) := by
@@ -123,7 +187,18 @@ example (D : Lang) : Poly D D := by
 open Lean in
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  for decl in [``Robust.VM.compile, ``Robust.VM.adequate, ``Robust.VM.eval_bounded,
+  for decl in [``Robust.Classic.poly_iff_vm, ``Robust.Classic.turing_iff_vm,
+               ``Robust.Classic.poly_iff_stacks, ``Robust.Classic.turing_iff_stacks,
+               ``Robust.Classic.poly_iff_tapes, ``Robust.Classic.turing_iff_tapes,
+               ``Robust.Classic.criterion, ``Robust.Classic.onRepresentatives,
+               ``Robust.Classic.parameterFreeDefinability, ``Robust.Classic.representatives,
+               ``Robust.Classic.withJoin, ``Robust.Classic.recursive, ``Robust.Classic.exists_definition,
+               ``Robust.TM.poly_iff_vm, ``Robust.TM.turing_iff_vm, ``Robust.Low.Sim.fp_feed,
+               ``Robust.VM.poly_iff_halts, ``Robust.VM.poly_iff_stack, ``Robust.VM.turing_iff_stack,
+               ``Robust.TM.criterion, ``Robust.TM.onRepresentatives, ``Robust.TM.representatives,
+               ``Robust.TM.parameterFreeDefinability, ``Robust.TM.withJoin,
+               ``Robust.TM.recursive, ``Robust.TM.exists_definition,
+               ``Robust.VM.compile, ``Robust.VM.adequate, ``Robust.VM.eval_bounded,
                ``Robust.VM.Calls.bound, ``Robust.VM.eval_leaf_mass, ``Robust.VM.eval_mass, ``Robust.VM.exists_definition,
                ``Robust.VM.parameterFreeDefinability, ``Robust.VM.onRepresentatives,
                ``Robust.VM.withJoin, ``Robust.VM.recursive,

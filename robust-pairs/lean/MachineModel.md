@@ -1,61 +1,74 @@
-# Comparing the oracle machine with ordinary Turing machines
+# Equivalence with multitape oracle Turing machines
 
-[Main theorem](Robust/Definability.lean) · [Programs](Robust/Oracle.lean) · [Numbered interpreter](Robust/Machine.lean) · [Compiler theorem](Robust/Compiler.lean)
+[Machine definition](Robust/Classic.lean) · [Equivalence and degree theorem](Robust/ClassicDegrees.lean) · [VM and stacks](Robust/Equivalence.lean) · [Audit](Audit.lean)
 
-The formal development chooses a machine model and proves the theorem for that model. This page gives the mathematical comparison with deterministic multitape oracle machines. **The translations to and from a separate tape machine have not been formalised.** The Lean results cited below specify the parts of the comparison that have been checked.
+Fix any two binary languages $X,D$. In the namespace `Robust.Classic`, Lean proves
 
-## Programs
+```lean
+theorem poly_iff_vm (X D : Lang) : Poly X D ↔ VM.Poly X D
+theorem turing_iff_vm (X D : Lang) : Turing X D ↔ VM.Turing X D
+```
 
-The input and each oracle query are finite binary words. An oracle is an arbitrary function from words to bits. The same two kinds of finite programs are available with or without an outer clock.
+The first equivalence concerns polynomial-time Turing reducibility and the second ordinary Turing reducibility. Each preserves the given oracle $D$, which may be noncomputable. These are equalities of **relations on languages**. A simulation can change the program and its clock exponent.
 
-1. A raw program is a finite list of instructions on binary stacks. One instruction tests, pops, pushes, jumps, queries a stack as a word, or halts. Initially only the input stack is occupied. See [Stack.lean](Robust/Stack.lean).
-2. A search program is a pair of natural numbers. Each number encodes a verifier and a fixed clock exponent. In round $t$, starting at zero, both verifiers have access to the input paired with a string of $t$ zeros. The first accepting round decides the answer. The positive verifier has priority within a round. If neither ever accepts, the program diverges. See [Restart.lean](Robust/Restart.lean) and [Oracle.lean](Robust/Oracle.lean).
+## What is being compared?
 
-The outer clock counts instructions in the first case and rounds in the second. On expiry a clocked program defaults to false. An unclocked decider must halt on every input. Lean proves monotonicity of completed runs and the direct inclusions `VM.raw_poly` and `VM.raw_turing`.
+[Classic.lean](Robust/Classic.lean) gives a deterministic machine with a finite instruction table. Each work tape is two-way infinite over zero, one and blank. The input starts on tape zero. A program mentions finitely many tape addresses, all fixed in its instructions. Each instruction reads and branches, writes one symbol, moves one head one cell, jumps, emits one query bit, submits a query or halts. Submitting a query branches on the oracle bit and clears the separate query tape. Every instruction costs one step. Both positive and negative answers require an actual halt.
 
-## From ordinary machines to these programs
+[Oracle.lean](Robust/Oracle.lean) defines the VM used in the degree argument. It can run a binary stack program or try two numbered verifiers on successively longer unary witnesses. Its outer clock counts stack steps or search rounds. On expiry a clocked computation returns false. In unbounded mode it must eventually halt on every input. We use $(|x|+2)^k$ as the family of clocks.
 
-Use two stacks per work tape, one for the cells left of the head in reverse order and one beginning at the head. Treat absence of a cell as blank. A head movement transfers a symbol between the stacks. A fixed alphabet needs only constant-size binary blocks. Finite control compiles to branches and jumps. To query the oracle, copy the query word in the required order to a spare binary stack, query, and restore the tapes according to the query convention. This takes linear time in the tape segment used. In $T$ steps the segment has length at most the input length plus $O(T+1)$, so the overhead is polynomial. A halting decider remains a halting decider. A polynomial time bound is dominated by $(n+2)^k$ for a sufficiently large fixed $k$.
+The common intermediate machine is a finite list of [binary stack instructions](Robust/Stack.lean). The polynomial predicate [`Stack.HaltsPoly`](Robust/StackBackCore.lean) requires a halt by the clock. This distinction matters for a VM program that loops forever on some negative inputs.
 
-## Why the numbered verifier takes polynomial time
+## 1. Between tapes and stacks
 
-A verifier index is a pair $(e,k)$. On a word of length $n$ it interprets instruction $e$ with allowance $b=(n+2)^k-1$. Every subprogram is also a natural number. Tuples are decoded by diagonal unpairing. All variable counters, indices and allowances are charged in unary. A fixed program may have a very large constant index.
+**Stacks to tapes.** Put each stack on a separate work tape, with its top under the head and only blanks to the left. To push, move left and write. To pop, write a blank and move right. An empty stack stays empty under a pop. To query a stack, scan to the right, emitting one bit per cell. At the first blank, move left until the blank before the stack and then right once. The head is now restored. Submit the query and push the answer. This also works if the destination is the source.
 
-[Tree.lean](Robust/Tree.lean) gives the semantics by finite oracle decision trees. Implement a tree by following the requested branch. **Materialising the whole tree could take exponential time.** For a bind, execute the first computation, then pass its returned value to the continuation. For substitution, invoke the replacement computation whenever the simulated machine asks a question. For replay, supply the given reply bits in order, stopping at the first unsupplied question or the final answer. These three procedures respect the recursive equations for `bind`, `subst` and `front`. Each continuation resumes a suspended computation. No prefix has to be regenerated when returning from a subroutine. When replay itself is an instruction it starts a fresh bounded call.
-
-For $b>0$ put $r=\operatorname{share}(b)$, the largest nonnegative integer satisfying
-
-$$
-(r+4)r+r+1\le b.
-$$
-
-An allowance of zero gives a default answer. Otherwise the evaluator checks that the instruction number and input mass are at most $r$. Mass counts tags as well as data, including empty components. Each direct child receives at most $r$ units. A variable exponent is evaluated by multiplying with saturation after every step. A nested interpreter is started only if its clock fits. In particular arbitrarily deep simulated self-reference cannot bypass the budget.
-
-To count recursive calls along a path, inspect [the instruction cases](Robust/Machine.lean).
-
-| Operation | Maximum direct child evaluations |
-| --- | ---: |
-| Literal, elementary operation, identity, direct oracle query | 0 |
-| Pair, composition or case analysis | 2 |
-| Bounded stack simulation with a computed oracle | $r$ |
-| Replay of a numbered verifier | 1 |
-| Bounded trial of a verifier with a computed oracle | $1+r$ |
-| Loop with computed fuel, initial state, step and exit | $r+3$ |
-
-For the trial, the inner computation is one child. Each query invokes a further child, at most $r$ of them by the tree bound. The restriction on the loop counts its steps even for an ill-typed program. If $C(b)$ bounds the number of calls including the root, the inductive estimate is
+The query block takes $6m+8$ transitions on a stack of length $m$. After at most $t$ stack steps on input $x$, every stack has length at most $|x|+t$. Consequently [`StackSimulation.run_compile`](Robust/ClassicBack.lean) proves that if a stack computation returns $b$ within $t$ steps, its compiled tape program returns $b$ within
 
 $$
-1+(r+3)(4r+1)\le 4b+1.
+t\bigl(6(|x|+t)+8\bigr)
 $$
 
-[Calls.lean](Robust/Calls.lean) proves that estimate for every call tree satisfying the stated branching and allowance rules. The table is the paper argument applying those rules to a path-following implementation. [EngineBound.lean](Robust/EngineBound.lean) proves that on **every** path through the actual decision tree, query count and length are at most $b$. [Resources.lean](Robust/Resources.lean) bounds the mass at every leaf by $4b+2$, even on histories which give different replies to the same question.
+steps. For $t=(|x|+2)^k$ the exponent $2k+5$ suffices. The same compiler works for all oracles.
 
-Local work per call is polynomial in the original input, index and allowance. Decoding a unary index takes polynomial time by [Number.lean](Robust/Number.lean). In [Value.lean](Robust/Value.lean) the only enumeration of binary words stops at complete layers totalling at most the unary input bound. A saturating product never needs an intermediate larger than the cap times the base. The stack simulator uses at most one more stack than its index, with each stack bounded by input length plus ticks, as proved in [Bounds.lean](Robust/Bounds.lean). A scan of the entire represented stack array per tick suffices. All continuations can be stored on an ordinary work tape. Even scanning the entire stack of pending calls for each operation costs polynomial time by the preceding bounds.
+**Tapes to stacks.** Encode each side of a head as a list of cells, nearest first. Each cell uses a presence bit and a data bit. The head scans the first cell of the right list. Missing cells read as blanks. This represents blanks inside the visited region as well. Each work tape occupies a delimited field. The query buffer is stored in reverse order and reversed on submission.
 
-Thus a fixed numbered verifier runs in polynomial time on an ordinary oracle machine. In a search program run for $T$ rounds the paired inputs have length $O(n+T+1)$. There are at most $2T$ verifier runs, with the same two fixed exponents throughout. A polynomial outer clock therefore gives polynomial time. Without that clock the implementation is still an ordinary oracle computation. Raw programs can be run directly on tapes with polynomial overhead as well.
+For a fixed program $p$, [`step_size`](Robust/ClassicBounds.lean) gives a constant $c_p$ bounding the increase in encoded configuration size in one step. It accounts for jump targets and allocation of previously unused tapes. [`fp_tick`](Robust/ClassicStep.lean) implements one transition using the word operations below. A halted state stays fixed. Iterating this transition $t$ times, with $t$ in unary, uses states of size at most $16|x|+2tc_p+18$. Thus [`runFP`](Robust/ClassicRun.lean) gives a polynomial-time simulation on $(x,t)$ returning `none` or the actual answer.
 
-## What Lean proves about the numbering
+For a polynomial decider, substitute its clock for $t$. For a total unbounded decider, try $t=0,1,\ldots$ until a bit appears. The monotonicity of completed runs makes every such bit correct. Compiling these two procedures gives `poly_to_stacks` and `turing_to_stacks`.
 
-The second question is whether **enough** programs occur in the enumeration to justify diagonalising against it. This is proved in Lean. The construction of a selector, its parallel use and the four-colour partition are all programs in [the typed language](Robust/Programs.lean). Its loop explicitly limits growth of state. For each derivation, `VM.compile` supplies a program number and a polynomial threshold above which the output is correct. A larger allowance may change the behaviour of arbitrary ill-formed code. The theorem requires stability only of the generated programs.
+## 2. Why the word operations compile
 
-The proof joins the index and a sufficiently large fixed exponent. `VM.complete` gives the required number and `VM.adequate` also proves soundness and eventual success of the bounded tester. Finally `VM.poly_iff` and `VM.turing_iff` connect the two program predicates to the relations used in the degree argument. None of these theorems assumes the [alternative compiler into raw stacks](Compilation.md).
+[`Low.FP`](Robust/Feasible.lean) describes functions on encoded values. Words are binary, natural numbers unary, and a pair consists of a marked first field and the remaining second field. Iteration requires a polynomial bound on every intermediate state, including states before the final output.
+
+[`FP.implements`](Robust/BlockCodeRealize.lean) is proved by induction on these operations. A block replaces a designated stack by its result and restores the other stacks, including its initially empty workspace. Composition runs two blocks in sequence. Pairing saves the input for the second block. In a loop the intermediate size bound controls the cost of every invocation of the step block. [BlockCodeCompiler.lean](Robust/BlockCodeCompiler.lean) assigns instruction addresses and proves the execution bound after linking.
+
+Two consequences in [BlockCodeFP.lean](Robust/BlockCodeFP.lean) are used in both simulations. `FP.stack` produces a finite program halting within a polynomial clock. `FP.search` compiles a search through increasing unary arguments, given termination and correctness of every successful answer. The latter construction needs no polynomial bound on the first successful argument.
+
+## 3. Between the VM and stacks
+
+The inclusions from stacks to the VM are immediate from its raw mode. For the reverse inclusions we must implement the numbered verifiers. Their [semantics](Robust/Machine.lean) uses finite decision trees. Constructing the whole tree could take exponential time.
+
+**Replay one path.** Given an answer string $h$, [`Tree.feed`](Robust/Feed.lean) returns either the final value and the unused suffix of $h$, or the first unanswered question. For example, if the first two questions on the path determined by the first bit are $q_0,q_1$, feeding $[1]$ identifies $q_1$. Feed $[1,D(q_1)]$ to advance again. Once a value has been reached, extra answers leave it unchanged.
+
+A nested call may use another program as its oracle. Keep a private transcript for the inner call. When replay identifies a missing question, run the replacement program on that question using the outer transcript. If it blocks, propagate the missing outer question. If it answers, append the answer to the private transcript and replay. [SimOracle.lean](Robust/SimOracle.lean) proves this procedure correct for both a simulated stack program and a nested numbered verifier.
+
+**Pay for replay.** At allowance $b>0$, let $r$ be the largest integer satisfying $(r+4)r+r+1\le b$. Recursive calls receive at most $r$. The inner tree has at most $r$ questions on each path, so it needs at most $r+1$ probes and $r$ calls to its replacement oracle. The [other instructions](Robust/SimBasic.lean) and the [bounded loop](Robust/SimLoop.lean) obey the same overall allowance. With $F(b)=16(b+1)^4$, [FeedFP.lean](Robust/FeedFP.lean) verifies
+
+$$
+(2r+7)(F(r)+1)\le F((r+4)r+r+1)\le F(b).
+$$
+
+Strong induction on $b$ now bounds the number of interpreter actions. An invalid instruction budget gives an immediate default. The encoded active frame has a separate quadratic bound in the size of the initial data. [`FP.recurse`](Robust/Recursive.lean) implements the pending calls on an explicit stack. The fourth power bounds interpreter actions only. Each action itself takes polynomial time. Together these facts prove [`Low.Sim.fp_feed`](Robust/Equivalence.lean).
+
+**Finish the computation.** For a fixed verifier, start with an empty answer string. At each round use `feed` to find the next query, ask $D$ and append its answer. Pad after completion. The [path bound](Robust/EngineBound.lean) guarantees that the verifier's polynomial allowance suffices. [`decideAtFP`](Robust/FinishFP.lean) proves that the resulting bit agrees with the tree semantics.
+
+By [`VM.poly_number`](Robust/Oracle.lean) every polynomial VM reduction has a single such verifier, including programs using the default on timeout. Compiling it by `FP.stack` turns that default into a halting negative answer. In the unbounded case a raw program already suffices for raw mode. For search mode [the normal form](Robust/Normal.lean) supplies two verifiers for which every successful round gives the right answer and some round succeeds on every input. Compile one round and apply `FP.search`. This proves both reverse inclusions.
+
+## 4. Pass to degrees
+
+[ClassicDegrees.lean](Robust/ClassicDegrees.lean) composes the equivalences through stacks. Equality of polynomial reducibility identifies the equivalence relation used to form the quotient and its induced order. Equality of ordinary reducibility transfers the language-level criterion. Interpreting the same [two-variable formula](Robust/Formula.lean) in that quotient gives `Classic.parameterFreeDefinability`.
+
+There is also a checked comparison with [binary tapes with end blanks](Robust/TapeModel.lean). That convention permits a direct query of the right suffix. The translations [to stacks](Robust/Tapes.lean) and [from stacks](Robust/StackBack.lean) take at most four and three steps per source step respectively. The proof for three-symbol tapes charges separately for writing each query bit.
+
+The main proof uses neither the alternative [`Stack.Compilation` premise](Compilation.md) nor a theorem about external machine libraries. [Audit.lean](Audit.lean) displays the definitions, inspects the theorem types and checks their axiom dependencies.

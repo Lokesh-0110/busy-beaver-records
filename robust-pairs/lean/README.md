@@ -1,8 +1,8 @@
 # Defining Turing reducibility in the polynomial-time degrees
 
-[Degree argument](../Degrees.md) · [Statement in Lean](Robust/Definability.lean) · [Machine model](MachineModel.md) · [Audit](Audit.lean)
+[Degree argument](../Degrees.md) · [Statement in Lean](Robust/ClassicDegrees.lean) · [Proof of machine equivalence](MachineModel.md) · [Audit](Audit.lean)
 
-**Lean checks the full definability theorem for the explicit oracle machine in [Oracle.lean](Robust/Oracle.lean).** The main theorem has no compiler or adequacy hypothesis. The [comparison with a conventional multitape oracle machine](MachineModel.md) is a paper argument.
+**Lean proves parameter-free definability for deterministic multitape oracle Turing machines.** It also proves that these machines and the [original VM](Robust/Oracle.lean) give exactly the same polynomial-time and ordinary Turing reducibilities. The proof has no compiler, adequacy or simulation hypothesis.
 
 ## What is defined?
 
@@ -24,7 +24,7 @@ The two pairs are opposite colours in a four-colour split of a language. A compu
 
 ## Main theorem
 
-In namespace `Robust.VM`, [Definability.lean](Robust/Definability.lean) proves
+In namespace `Robust.Classic`, [ClassicDegrees.lean](Robust/ClassicDegrees.lean) proves
 
 ```lean
 theorem onRepresentatives (X D : Lang) :
@@ -38,13 +38,20 @@ Here `degrees` quotients languages by mutual `Poly` reducibility. Both `Poly` an
 
 ```lean
 def Poly (X D : Lang) : Prop :=
-  ∃ (p : Program) (k : Nat), ∀ w, (p.run D w (clock k w)).getD false = X w
+  ∃ (p : List Instr) (k : Nat), ∀ x, run p D x (clock k x) = some (X x)
 
 def Turing (X D : Lang) : Prop :=
-  ∃ p : Program, ∀ w, ∃ t, p.run D w t = some (X w)
+  ∃ p : List Instr, ∀ x, ∃ t, run p D x t = some (X x)
 ```
 
-The clock is $(|w|+2)^k$. A program is a raw binary stack machine or a controller trying two numbered, polynomially clocked oracle programs on successively longer unary witnesses. In controller mode the outer clock counts rounds. [MachineModel.md](MachineModel.md) explains why a polynomial bound on rounds suffices.
+The clock is $(|x|+2)^k$. The [machine](Robust/Classic.lean) has two-way infinite tapes with symbols zero, one and blank, and a separate query tape. Each bit of a query costs one instruction to write. Submitting the query clears that tape. Both acceptance and rejection require a halt.
+
+The key [equivalences](MachineModel.md) hold for arbitrary languages and oracles.
+
+```lean
+theorem poly_iff_vm (X D : Lang) : Poly X D ↔ VM.Poly X D
+theorem turing_iff_vm (X D : Lang) : Turing X D ↔ VM.Turing X D
+```
 
 - `representatives` verifies independence of the choice of representatives.
 - `withJoin` verifies the shorter formula and `recursive` defines the recursive degrees by binding the least degree.
@@ -62,10 +69,13 @@ The clock is $(|w|+2)^k$. A program is a raw binary stack machine or a controlle
 | Combine both implications, then pass to degrees. | [Main](Robust/Main.lean) · `choice_iff`, `criterion`, `definability` |
 | Connect certificates, unary search and the machine semantics. | [Unbounded](Robust/Unbounded.lean) · [Normal](Robust/Normal.lean) · [Restart](Robust/Restart.lean) · [Oracle](Robust/Oracle.lean) |
 | Give every program used in the proof a number and a polynomial clock. | [Machine](Robust/Machine.lean) · [Compiler](Robust/Compiler.lean) · `VM.compile`, `VM.complete`, `VM.adequate` |
+| Simulate a numbered verifier along the actual path of oracle answers. | [Nested calls](Robust/SimOracle.lean) · [Cost bound](Robust/FeedFP.lean) · [Transcript](Robust/FinishFP.lean) |
+| Compile the interpreter into finite binary stack programs with timing proofs. | [Word compiler](Robust/BlockCodeRealize.lean) · [Stack code](Robust/BlockCodeFP.lean) · [Equivalence](Robust/Equivalence.lean) |
+| Simulate tapes and stacks in both directions and transfer the formula. | [Tapes to stacks](Robust/ClassicRun.lean) · [Stacks to tapes](Robust/ClassicBack.lean) · [Degree theorem](Robust/ClassicDegrees.lean) |
 
 [Main.lean](Robust/Main.lean) proves a general theorem about an adequate numbering. The proof of `VM.adequate` discharges that hypothesis. In particular the numbering handles bounded simulation of its own programs.
 
-An earlier [compilation route](Robust/Result.lean) is also included. Its hypothesis `Robust.Stack.Compilation` remains [proved only on paper](Compilation.md). The main theorem in `Robust.VM` does not use that hypothesis.
+An earlier [compilation route](Robust/Result.lean) is also included. Its hypothesis `Robust.Stack.Compilation` remains [proved only on paper](Compilation.md). The proofs for `Robust.VM` and `Robust.Classic` are independent of that alternative route.
 
 The argument uses ordinary classical mathematics. It does not depend on NF. For the main theorem the shared oracle can be arbitrary, so the formal proof places a padded pair of words on the input and reads an activation flag and a parity bit from the shared oracle. The stronger tally-oracle refinement and the separate result about total search problems in the written note are outside this formalisation.
 
@@ -77,6 +87,6 @@ With Elan installed, run from this directory
 ./verify.sh
 ```
 
-The project pins Lean 4.19.0 and has no external package dependencies. The script builds the library and runs `lake env lean --trust=0 -DwarningAsError=true Audit.lean`. The audit prints the hypotheses and checks examples, including the distinction between a clocked default answer and an unfinished simulation. It rejects dependencies of the main results on axioms outside `propext`, `Classical.choice` and `Quot.sound`. Check the theorem types too. The earlier stack result has an explicit premise, which cannot be detected by inspecting axiom lists alone.
+The project pins Lean 4.19.0 and has no external package dependencies. The script builds the library and runs `lake env lean --trust=0 -DwarningAsError=true Audit.lean`. The audit prints the hypotheses and checks examples, including the handling of an interior blank, the order of query bits, the clearing of the query tape and the distinction between a clocked default answer and an unfinished simulation. It rejects dependencies of the main results on axioms outside `propext`, `Classical.choice` and `Quot.sound`. Check the theorem types too. The earlier stack result has an explicit premise, which cannot be detected by inspecting axiom lists alone.
 
 Companion to R. Gutin's research note. ChatGPT assisted with the proof and Lean formalisation.
