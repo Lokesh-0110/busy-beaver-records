@@ -15,19 +15,21 @@ $$
 
 The parameters depend on $P$. The formula depends only on $k$. The construction includes the empty relation and both relations of arity zero. The direct ternary formula uses just 13 parameters.
 
-This is a self-contained proof of the coding theorem of [Slaman and Woodin, *Definability in Degree Structures*, Theorem 3.1.2](https://math.berkeley.edu/~slaman/talks/sw.pdf#page=29). It follows their idea in [Lemma 3.1.7](https://math.berkeley.edu/~slaman/talks/sw.pdf#page=30) of making two oracles agree at coding locations. The proof below fixes those locations at the outset and uses an elementary cylinder argument. We claim no priority for the theorem or the variation.
+This is a self-contained proof of the coding theorem of [Slaman and Woodin, *Definability in Degree Structures*, Theorem 3.1.2](https://math.berkeley.edu/~slaman/talks/sw.pdf#page=29). It follows their idea in [Lemma 3.1.7](https://math.berkeley.edu/~slaman/talks/sw.pdf#page=30) of making two oracles agree at coding locations. The proof below uses a column construction of Fokina, Rossegger and San Mauro to fix all those locations in advance. We claim no priority for the theorem or the variation.
+
+Dean Cureton, Anish Lakkapragada, Owen Parks and Manasseh Ahmed gave an earlier Lean formalisation in [*TuringJump*](https://github.com/deancureton/TuringJump/blob/a36f5b3e04f88cc7febc1432ed698d73374dd4c8/README.md). Their [coding theorem](https://github.com/deancureton/TuringJump/blob/a36f5b3e04f88cc7febc1432ed698d73374dd4c8/TuringJump/Coding/RelationCoding.lean#L37-L66) covers every finite arity $k$ with $4k+4$ parameters. Their [paired forcing conditions](https://github.com/deancureton/TuringJump/blob/a36f5b3e04f88cc7febc1432ed698d73374dd4c8/TuringJump/Coding/Paired/Conditions.lean#L11-L27) keep track of how many columns have been activated.
 
 ## Why store a second prefix?
 
-Suppose we want to name a countable antichain $a_i$, with representatives $A_i$. Consider addresses $(i,A_i\upharpoonright m)$. An infinite list of genuine addresses from one column recovers that column. But the list could simply take the empty prefix from every column.
+Suppose we want to name a countable antichain $a_i$, with representatives $A_i$. Consider addresses $(i,A_i\upharpoonright m)$. An infinite set of addresses in column $i$ recovers $A_i$. But an infinite set could also consist of just the empty prefix from every column.
 
-Use the addresses
+We adapt the column construction of Ekaterina Fokina, Dino Rossegger and Luca San Mauro from [*Measuring the complexity of reductions between equivalence relations*](https://doi.org/10.3233/COM-180100), [Lemma 2.5 and the proof of Theorem 2.4](https://arxiv.org/pdf/1806.10363#page=5). They label column $i$ with the $i$th element of an introreducible set representing $a_0$. An infinite set of distinct labels therefore computes $A_0$. Here we use prefixes as labels and require the two oracles to agree at every address of the form
 
 $$
-\big((i,A_0\upharpoonright i),(m,A_i\upharpoonright m)\big)
+\big((i,A_0\upharpoonright i),(m,A_i\upharpoonright m)\big).
 $$
 
-instead. A list visiting unboundedly many columns now computes $A_0$. Otherwise one column occurs with unbounded prefix lengths and computes $A_i$ for some fixed $i$. The choice of $i$ need not be uniform. Conversely $A_i$ can produce all its own addresses because the first field is one fixed finite constant for this $i$.
+If an infinite set of these addresses meets infinitely many columns, the first fields recover $A_0$. Otherwise some fixed column $i$ has unbounded prefix lengths, and the second fields recover $A_i$. The choice of $i$ need not be uniform. Conversely $A_i$ can produce all its own addresses because the first field is one fixed finite constant for this $i$.
 
 In [Paths.lean](Robust/Coding/Paths.lean), a prefix at budget $m$ is a finite table of bits on the words in `words m`. These tables eventually include each binary word. The recovery lemma applies to any unbounded set of addresses computably enumerable relative to $Y$.
 
