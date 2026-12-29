@@ -2,7 +2,7 @@
 
 **R. Gutin** · Research draft · 29 December 2026
 
-[Proofs for polynomial-time degrees](Degrees.md) · [Proofs for elementary growth](Growth.md) · [Collected PDF](FromCutsToDegrees.pdf)
+[Proofs for polynomial-time degrees](Degrees.md) · [Proofs for elementary growth](Growth.md) · [Collected PDF](FromCutsToDegrees.pdf) · [Lean formalisation](lean/README.md)
 
 Suppose I can tell you how to write down a number. Can I tell you how to write down **every smaller number**?
 
@@ -86,4 +86,4 @@ In the growth theorem the cut carries mathematical information about the rate of
 
 ## Status and provenance
 
-These are research drafts. The proofs have not been formally verified or peer reviewed. The idea of using the strongly Cantorian cut to study growth and the comparison with topology are R. Gutin's. ChatGPT contributed to the mathematical arguments, literature search and writing. The notes make no claim of priority. In particular, the bare existence of two hard search problems with an easy meet already appears in substance in [Ben-David and Ebtehaj, p. 10](https://arxiv.org/pdf/2611.25046#page=10).
+These are research drafts and have not been peer reviewed. The [Lean development](lean/README.md) checks the degree argument conditional on a [machine compilation lemma](lean/Compilation.md). The growth argument remains unformalised. The idea of using the strongly Cantorian cut to study growth and the comparison with topology are R. Gutin's. ChatGPT contributed to the mathematical arguments, literature search and writing. The notes make no claim of priority. In particular, the bare existence of two hard search problems with an easy meet already appears in substance in [Ben-David and Ebtehaj, p. 10](https://arxiv.org/pdf/2611.25046#page=10).

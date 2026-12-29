@@ -1,0 +1,6 @@
+name = "robust"
+version = "1.0.0"
+defaultTargets = ["Robust"]
+
+[[lean_lib]]
+name = "Robust"

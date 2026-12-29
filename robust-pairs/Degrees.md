@@ -1,10 +1,12 @@
 # Defining Turing reducibility in the polynomial-time degrees
 
-[Essay](README.md) · [The independent argument about growth](Growth.md)
+[Essay](README.md) · [The independent argument about growth](Growth.md) · [Lean formalisation](lean/README.md)
 
 Can the order given by *efficient* oracle computation tell us which sets are computable with no time bound at all? [Shore and Slaman](https://doi.org/10.1016/0304-3975(92)90078-T) raised this question in 1992 (p. 283). The argument here works over an arbitrary base oracle.
 
 **Main result.** In the polynomial-time Turing degrees of **all** languages, ordinary Turing reducibility on representatives has a parameter-free first-order definition. With join in the language, the definition is existential-universal. It follows that the order alone determines which degrees consist of decidable languages.
+
+**Verification.** The [Lean proof](lean/Robust/Result.lean) of the main result assumes one [machine compilation lemma](lean/Compilation.md). It uses arbitrary shared oracles. The stronger tally refinement and the later result on total search problems are outside the formalisation.
 
 ## 1. A uniform choice from a nonuniform hypothesis
 
