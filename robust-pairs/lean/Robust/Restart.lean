@@ -92,12 +92,10 @@ private theorem firstHit_found (f : Nat → Option Bool) (s t : Nat) (b : Bool)
     | some a => exact ⟨a, s, rfl, hv⟩
     | none => exact ih (s+1) (by rw [show s+1+t = s+t.succ by omega]; exact ok)
 
-/-- Disjoint, exhaustive verifiers yield a terminating restart program. -/
-theorem of_unboundedSearch (h : UnboundedSearch X D) : Restart X D := by
-  obtain ⟨yes, no, ⟨e,k,he⟩, ⟨f,l,hf⟩, hy, hn⟩ := h
-  refine ⟨.search e k f l, ?_⟩
-  intro x
-  simp only [Interpreter.run, ← he, ← hf]
+theorem firstHit_complete {yes no : Lang}
+    (hy : ∀ x, X x = true ↔ ∃ t, yes (encode x (List.replicate t false) 0) = true)
+    (hn : ∀ x, X x = false ↔ ∃ t, no (encode x (List.replicate t false) 0) = true)
+    (x : Word) : ∃ t, firstHit (round yes no x) 0 t = some (X x) := by
   have hits : ∃ t b, round yes no x t = some b := by
     cases bit : X x with
     | true =>
@@ -120,6 +118,14 @@ theorem of_unboundedSearch (h : UnboundedSearch X D) : Restart X D := by
     · rename_i n
       exact (Option.some.inj event).symm.trans ((hn x).mpr ⟨u,n⟩).symm
     · contradiction
+
+/-- Disjoint, exhaustive verifiers yield a terminating restart program. -/
+theorem of_unboundedSearch (h : UnboundedSearch X D) : Restart X D := by
+  obtain ⟨yes, no, ⟨e,k,he⟩, ⟨f,l,hf⟩, hy, hn⟩ := h
+  refine ⟨.search e k f l, ?_⟩
+  intro x
+  simp only [Interpreter.run, ← he, ← hf]
+  exact firstHit_complete hy hn x
 
 /-! ## Bounded simulation
 
@@ -151,38 +157,40 @@ private theorem detect (yes no : Lang) (b : Bool) (x h : Word) (n : Nat) :
     | some a => cases a <;> rfl
     | none => exact ih (false :: h)
 
-private theorem fast_detector {yes no : Lang} (hy : Poly yes D) (hn : Poly no D) (b : Bool) :
-    Fast machines D (fun p : Word × Word => detector yes no b p.1 p.2) := by
-  have arg : Fast machines D (fun p : Word × Word =>
+private theorem fast_detector {L : Library} {yes no : Lang} (hy : PRed L yes D) (hn : PRed L no D) (b : Bool) :
+    Fast L D (fun p : Word × Word => detector yes no b p.1 p.2) := by
+  have arg : Fast L D (fun p : Word × Word =>
       encode p.1 (List.replicate p.2.length false) 0) :=
     .comp (.enc 0) (.pair .fst (.comp .pad (.comp .len .snd)))
-  have test : Fast machines D (fun p : Word × Word => round yes no p.1 p.2.length) :=
-    .cond ((poly_fast hy).comp arg) (.const (some true))
-      (.cond ((poly_fast hn).comp arg) (.const (some false)) (.const none))
+  have test : Fast L D (fun p : Word × Word => round yes no p.1 p.2.length) :=
+    .cond (hy.comp arg) (.const (some true))
+      (.cond (hn.comp arg) (.const (some false)) (.const none))
   exact Fast.optCase (g := fun q => if q.2 then (true,[b]) else (true,[!b]))
     test (.const (false,[])) (.cond .snd (.const _) (.const _))
 
-private theorem fast_flag {yes no : Lang} (hy : Poly yes D) (hn : Poly no D) (b : Bool) :
-    Fast machines D (fun p : Word × Nat => flag b (firstHit (round yes no p.1) 0 p.2)) := by
+private theorem fast_flag {L : Library} {yes no : Lang} (hy : PRed L yes D) (hn : PRed L no D) (b : Bool) :
+    Fast L D (fun p : Word × Nat => flag b (firstHit (round yes no p.1) 0 p.2)) := by
   have h := Fast.interact (S := detector yes no b) (O := fun _ : (Word × Nat) × Word => false)
     (x := Prod.fst) (k := Prod.snd) (fast_detector hy hn b) (.const _) .fst .snd
   exact h.congrFn (funext fun p => (detect yes no b p.1 [] p.2).symm)
+
+theorem fast_firstHit {L : Library} {yes no : Lang} (hy : PRed L yes D) (hn : PRed L no D) :
+    Fast L D (fun p : Word × Nat => firstHit (round yes no p.1) 0 p.2) := by
+    have hit := fast_flag hy hn
+    have alg := Fast.cond (hit true) (.const (some true))
+      (.cond (hit false) (.const (some false)) (.const none))
+    refine alg.congrFn ?_
+    funext p
+    cases firstHit (round yes no p.1) 0 p.2 with
+    | none => rfl
+    | some a => cases a <;> rfl
 
 theorem Interpreter.fast (i : Interpreter) (D : Lang) :
     Fast machines D (fun p : Word × Nat => i.run D p.1 p.2) := by
   cases i with
   | raw e => exact .stack e .ask
   | search e k f l =>
-    have hit := fast_flag (D := D) (yes := decideAt e k D) (no := decideAt f l D)
-      ⟨e,k,rfl⟩ ⟨f,l,rfl⟩
-    have alg := Fast.cond (hit true) (.const (some true))
-      (.cond (hit false) (.const (some false)) (.const none))
-    refine alg.congrFn ?_
-    funext p
-    simp only [Interpreter.run]
-    cases firstHit (round (decideAt e k D) (decideAt f l D) p.1) 0 p.2 with
-    | none => rfl
-    | some a => cases a <;> rfl
+    exact fast_firstHit (poly_fast ⟨e,k,rfl⟩) (poly_fast ⟨f,l,rfl⟩)
 
 theorem bounded_fast (h : Bounded X D) : PRed machines X D := by
   obtain ⟨i, k, rfl⟩ := h

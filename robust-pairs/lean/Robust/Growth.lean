@@ -246,7 +246,8 @@ theorem stack_strategy_bound (e k : Nat) :
 
 variable {D : Lang}
 
-theorem Fast.polyBound {f : α → β} (hf : Fast Stack.machines D f) :
+theorem Fast.polyBoundOf {L : Library} {f : α → β} (hf : Fast L D f)
+    (next : ∀ i, PolyBound (fun p : Word × Word => L.strategy i p.1 p.2)) :
     PolyBound f := by
   induction hf with
   | ident => exact ⟨.arg, fun _ => Nat.le_refl _⟩
@@ -287,7 +288,7 @@ theorem Fast.polyBound {f : α → β} (hf : Fast Stack.machines D f) :
     refine ⟨.arg, fun x => ?_⟩
     exact Nat.le_trans (Nat.le_trans (Nat.le_add_right _ _) (splitMark_width (splitMark x).2))
       (Nat.le_trans (Nat.le_add_left _ _) (splitMark_width x))
-  | next e => exact stack_strategy_bound (unpair e).1 (unpair e).2
+  | next e => exact next e
   | wordAt =>
     refine ⟨.arg, ?_⟩
     rintro ⟨n,i⟩
@@ -296,6 +297,10 @@ theorem Fast.polyBound {f : α → β} (hf : Fast Stack.machines D f) :
   | wordCount => exact ⟨.arg, words_length⟩
   | pred => exact ⟨.arg, Nat.pred_le⟩
   | loop _ _ _ _ h a b c d => exact a.loop b c d h
+
+theorem Fast.polyBound {f : α → β} (hf : Fast Stack.machines D f) :
+    PolyBound f :=
+  hf.polyBoundOf (fun e => stack_strategy_bound (unpair e).1 (unpair e).2)
 
 theorem Fast.growth {f : α → β} (hf : Fast Stack.machines D f) :
     ∃ k : Nat, ∀ x, width (f x) ≤ (width x + 2)^k :=

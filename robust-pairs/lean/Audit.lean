@@ -8,6 +8,37 @@ is part of its type and will not appear in the output of #print axioms.
 
 open Robust Robust.Stack
 
+-- Main oracle machine. These statements have no compiler premise.
+#print VM.Poly
+#print VM.Turing
+#check VM.compile
+#check VM.adequate
+#check VM.onRepresentatives
+#check VM.parameterFreeDefinability
+#check VM.withJoin
+#check VM.recursive
+#check VM.exists_definition
+
+#print axioms VM.eval_bounded
+#print axioms VM.eval_leaf_mass
+#print axioms VM.eval_mass
+#print axioms VM.Calls.bound
+#print axioms VM.compile
+#print axioms VM.complete
+#print axioms VM.adequate
+#print axioms VM.raw_poly
+#print axioms VM.raw_turing
+#print axioms VM.poly_iff
+#print axioms VM.turing_iff
+#print axioms VM.criterion
+#print axioms VM.onRepresentatives
+#print axioms VM.parameterFreeDefinability
+#print axioms VM.representatives
+#print axioms VM.withJoin
+#print axioms VM.recursive
+#print axioms VM.exists_definition
+
+-- The earlier derivation for the smaller stack instruction set.
 #print Compilation
 #check parameterFree
 #check choice_iff
@@ -48,6 +79,19 @@ open Robust Robust.Stack
 #print axioms Stack.withJoin
 #print axioms Stack.recursive
 
+-- The concrete query opcode returns the oracle bit when given enough fuel.
+example (D : Lang) (w : Word) (b : Nat) (h : VM.charge (joinNat 7 0 + w.length + 1) ≤ b) :
+    (VM.eval b (joinNat 7 0) (.word w)).run D = .bit (D w) := by
+  have le := VM.le_share h
+  have pos : 0 < b := by unfold VM.charge at h; omega
+  rw [VM.eval_eq, if_pos ⟨pos, by omega, by rw [VM.Value.mass]; omega⟩, unpair_joinNat]
+  rfl
+
+-- Use the order formula on every representative of the diagonal.
+example (D : Lang) :
+    parameterFree.Holds VM.degrees.le (bindTwo (VM.degrees.deg D) (VM.degrees.deg D)) :=
+  (VM.onRepresentatives D D).mpr (VM.turing_iff.mpr (TRed.of_PRed Fast.ask))
+
 -- The two branches of the parity trick, with the same first answer.
 example : answers true true = (false, true) := rfl
 example : answers true false = (true, true) := rfl
@@ -79,7 +123,11 @@ example (D : Lang) : Poly D D := by
 open Lean in
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  for decl in [``Robust.Stack.parameterFreeDefinability, ``Robust.Stack.onRepresentatives,
+  for decl in [``Robust.VM.compile, ``Robust.VM.adequate, ``Robust.VM.eval_bounded,
+               ``Robust.VM.Calls.bound, ``Robust.VM.eval_leaf_mass, ``Robust.VM.eval_mass, ``Robust.VM.exists_definition,
+               ``Robust.VM.parameterFreeDefinability, ``Robust.VM.onRepresentatives,
+               ``Robust.VM.withJoin, ``Robust.VM.recursive,
+               ``Robust.Stack.parameterFreeDefinability, ``Robust.Stack.onRepresentatives,
                ``Robust.Stack.withJoin, ``Robust.Stack.recursive, ``Robust.criterion,
                ``Robust.Fast.growth, ``Robust.Fast.query_growth, ``Robust.Stack.attempt_bounds,
                ``Robust.choice_iff, ``Robust.Stack.native_definability] do

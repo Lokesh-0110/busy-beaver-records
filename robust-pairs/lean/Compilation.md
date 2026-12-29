@@ -1,6 +1,6 @@
-# The remaining machine compilation lemma
+# The alternative compilation into raw stack instructions
 
-**This is a paper proof.** The Lean theorem in [Result.lean](Robust/Result.lean) takes the following proposition from [Concrete.lean](Robust/Concrete.lean) as an explicit premise.
+**This is a paper proof for the alternative stack model.** The [main theorem](Robust/Definability.lean) uses [a different compiler proved in Lean](Robust/Compiler.lean) and does not need this lemma. The Lean theorem in [Result.lean](Robust/Result.lean) takes the following proposition from [Concrete.lean](Robust/Concrete.lean) as an explicit premise.
 
 ```lean
 def Compilation : Prop :=

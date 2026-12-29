@@ -6,7 +6,7 @@ Can the order given by *efficient* oracle computation tell us which sets are com
 
 **Main result.** In the polynomial-time Turing degrees of **all** languages, ordinary Turing reducibility on representatives has a parameter-free first-order definition. With join in the language, the definition is existential-universal. It follows that the order alone determines which degrees consist of decidable languages.
 
-**Verification.** The [Lean proof](lean/Robust/Result.lean) of the main result assumes one [machine compilation lemma](lean/Compilation.md). It uses arbitrary shared oracles. The stronger tally refinement and the later result on total search problems are outside the formalisation.
+**Verification.** The [Lean theorem](lean/Robust/Definability.lean) for an [explicit oracle machine](lean/Robust/Oracle.lean) has no extra hypotheses. The [machine-model comparison](lean/MachineModel.md) is on paper. The proof uses arbitrary shared oracles. The stronger tally refinement and the later result on total search problems are outside the formalisation.
 
 ## 1. A uniform choice from a nonuniform hypothesis
 
