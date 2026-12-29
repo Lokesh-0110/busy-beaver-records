@@ -8,6 +8,22 @@ is part of its type and will not appear in the output of #print axioms.
 
 open Robust Robust.Stack
 
+-- Pure order coding in the ordinary Turing degrees.
+#print Coding.CountableArity
+#check Coding.classic
+#check Coding.coupled
+#check Coding.countable_ternary
+#check Coding.subset_codes
+#check Coding.graph_codes
+#check Coding.arity_iff
+#check Coding.coding
+#check Coding.relation_codes
+#print axioms Coding.coupled
+#print axioms Coding.countable_ternary
+#print axioms Coding.arity_iff
+#print axioms Coding.coding
+#print axioms Coding.relation_codes
+
 -- Ordinary three-symbol work tapes and a dedicated query tape.
 #print Classic.Poly
 #print Classic.Turing
@@ -187,7 +203,9 @@ example (D : Lang) : Poly D D := by
 open Lean in
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  for decl in [``Robust.Classic.poly_iff_vm, ``Robust.Classic.turing_iff_vm,
+  for decl in [``Robust.Coding.classic, ``Robust.Coding.coupled, ``Robust.Coding.countable_ternary,
+               ``Robust.Coding.subset_codes, ``Robust.Coding.graph_codes, ``Robust.Coding.arity_iff, ``Robust.Coding.coding,
+               ``Robust.Coding.relation_codes, ``Robust.Classic.poly_iff_vm, ``Robust.Classic.turing_iff_vm,
                ``Robust.Classic.poly_iff_stacks, ``Robust.Classic.turing_iff_stacks,
                ``Robust.Classic.poly_iff_tapes, ``Robust.Classic.turing_iff_tapes,
                ``Robust.Classic.criterion, ``Robust.Classic.onRepresentatives,

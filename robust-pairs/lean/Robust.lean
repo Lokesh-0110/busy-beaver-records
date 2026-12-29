@@ -6,3 +6,4 @@ import Robust.Calls
 import Robust.Resources
 import Robust.Equivalence
 import Robust.ClassicDegrees
+import Robust.Coding

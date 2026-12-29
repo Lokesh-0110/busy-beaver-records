@@ -4,6 +4,8 @@
 
 **Lean proves parameter-free definability for deterministic multitape oracle Turing machines.** It also proves that these machines and the [original VM](Robust/Oracle.lean) give exactly the same polynomial-time and ordinary Turing reducibilities. The proof has no compiler, adequacy or simulation hypothesis.
 
+[Countable relation coding](Coding.md) gives a self-contained proof of the coding theorem on the ordinary Turing degrees, including a decoder for lists of tuples of representatives. The same verification command checks both developments.
+
 ## What is defined?
 
 Work with all binary languages. Let $x,d$ be polynomial-time Turing degrees. For a candidate pair $a,c$ put
